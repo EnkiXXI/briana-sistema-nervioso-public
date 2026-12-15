@@ -13,6 +13,8 @@ Esta edición pública parte de la cabina **0.1.75**. Incluye el puente MCP adap
 
 ## Cómo se reparte el trabajo
 
+**Para probar la ruta de escritorio con Codex**, empieza por el [observador de solo lectura](OBSERVATORIO.md) y sigue la [guía de navegación y voz](PRUEBAS.md). Esta ruta usa el cliente local de VRChat. Puede funcionar con una sola instancia en la PC cuando la otra persona usa el visor. El piloto de tres contactos de Unity es un primer ejercicio. Para caminar hace falta integrar también los sensores de terreno y el indicador visual de rumbo.
+
 | Pieza | Qué aporta |
 |---|---|
 | [Avatar en Unity](unity/Editor/SNAContactPilot.cs) | Recibe contactos. Los ejemplos avanzados añaden orientación y medidas espaciales. |
@@ -24,4 +26,3 @@ Esta edición pública parte de la cabina **0.1.75**. Incluye el puente MCP adap
 Reconocer una apariencia no autentica a una persona. El seguimiento puede perder su referencia. Las mediciones de obstáculos no cubren todas las direcciones. Ante datos viejos o ambiguos, detén la marcha.
 
 **Estado y alcance** · Consulta [VALIDACION.md](VALIDACION.md). Se excluyeron el historial Git original, las cuentas, memorias, conversaciones, galerías, grabaciones, modelos, avatares y recursos de terceros. Los nombres internos de Briana identifican componentes históricos. Este repositorio no concede derechos sobre avatares, voces, modelos o paquetes externos.
-

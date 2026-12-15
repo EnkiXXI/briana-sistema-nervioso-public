@@ -19,6 +19,7 @@ from pycaw.api.audioclient import IAudioClient
 from pycaw.api.mmdeviceapi import IMMDeviceEnumerator
 from pycaw.constants import CLSID_MMDeviceEnumerator
 
+SAMPLE_RATES = (16000, 32000, 44100, 48000, 88200, 96000)
 UINT32 = ct.c_uint32
 UINT64 = ct.c_uint64
 BYTE = ct.c_ubyte

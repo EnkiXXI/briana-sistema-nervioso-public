@@ -29,6 +29,10 @@ runtime/
 *.pem
 *.toml
 *.local.*
+*.npz
+*.npy
+.ruff_cache/
+evidence/
 assets/
 profiles/
 Library/
