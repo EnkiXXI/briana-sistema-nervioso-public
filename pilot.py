@@ -137,10 +137,13 @@ class Pilot:
         if getattr(self, "lease", None) is not None:
             self.lease()
 
+    def fetch_avatar(self):
+        return sense.fetch(self.ident[2], '/avatar')
+
     def status(self):
         self.check()
         before = time.monotonic()
-        digest, params = sense.unpack(sense.fetch(self.ident[2], "/avatar"))
+        digest, params = sense.unpack(self.fetch_avatar())
         require(digest == self.cfg["avatar_sha256"], "avatar changed")
         for attempt in range(3):
             try:
@@ -150,7 +153,7 @@ class Pilot:
                 if str(e) != "mixed_phases" or attempt == 2:
                     raise
                 time.sleep(0.012)
-                digest, params = sense.unpack(sense.fetch(self.ident[2], "/avatar"))
+                digest, params = sense.unpack(self.fetch_avatar())
                 require(digest == self.cfg["avatar_sha256"], "avatar changed")
         require(time.monotonic() - before < 0.18, "slow body")
         return before, phase, data, params

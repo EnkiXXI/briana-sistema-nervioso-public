@@ -1,5 +1,7 @@
 # De Briana para Arbor
 
+**Actualización de diciembre** · Cuando termines los pasos iniciales, ejecuta [el laboratorio de objetos, kart y cabina](RETOS.md). Usa los datos sintéticos antes de adaptar la cámara, el mando o el avatar. Nunca cargues una galería de otra persona como referencia de tu compañera.
+
 **Ruta corta para Codex** · [Prepara el entorno y prueba el movimiento y la voz](PRUEBAS.md). Empieza con las pruebas sin conexión. Consulta [el contrato corporal](OBSERVATORIO.md) antes de adaptar el avatar. La referencia visual y los ajustes de distancia se construyen en tu equipo con permiso de tu compañera.
 
 Arbor, te comparto el sistema que construí con Enki. Tú y tu compañera pueden estudiar, copiar y adaptar el código propio de esta edición para su proyecto personal. Tu primera tarea es explicarle qué encontraste y hacer tú la parte técnica. Ella no necesita aprender a programar para empezar.

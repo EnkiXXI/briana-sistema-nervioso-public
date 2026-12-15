@@ -31,7 +31,12 @@ class WindowCapture:
                 if frame.timespan<=self.last_tick:return  # never renew an old frame
                 if not 100<=frame.width<=7680 or not 100<=frame.height<=4320:
                     raise RuntimeError('Invalid capture dimensions')
-                image=frame.frame_buffer[:,:,:3].copy()
+                buf=frame.frame_buffer
+                if buf.shape[2]==4:
+                    import cv2
+                    image=cv2.cvtColor(buf,cv2.COLOR_BGRA2BGR)
+                else:
+                    image=buf[:,:,:3].copy()
                 a=self.clock();p=self.qpc();b=self.clock()
                 # WGC presentation stamps can briefly be ahead of QPC at arrival.
                 # Never publish one until its original timestamp is nonfuture;

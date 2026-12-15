@@ -50,8 +50,13 @@ def main():
             if request is None:
                 return
             sprint = len(request) == 4 and request[3] == "run" and request[0] == "Vertical"
-            axis, value, until = request[:3] if sprint else request
-            if (
+            lift = len(request) == 4 and request[3] == "wing" and request[0] == "Jump"
+            if len(request) != 3 and not (sprint or lift):
+                return
+            axis, value, until = request[:3]
+            if lift and (value != 1 or until - time.monotonic() > 0.13):
+                return
+            if not lift and (
                 axis not in ("Vertical", "LookHorizontal", "LookVertical")
                 or not 0 < abs(value) <= 0.8
                 or (axis == "Vertical" and value < 0)
@@ -63,7 +68,7 @@ def main():
                 return
 
             def send(v):
-                s.sendto(packet(axis, float(v)), ("127.0.0.1", port))
+                s.sendto(packet(axis, float(v), lift), ("127.0.0.1", port))
 
             stopped = False
             limit = time.monotonic() + (3.75 if sprint else 2.25)

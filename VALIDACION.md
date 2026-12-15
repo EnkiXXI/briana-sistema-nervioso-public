@@ -1,5 +1,11 @@
 # Qué se verificó en la edición pública
 
+## Actualización de autonomía y vehículos
+
+Con una copia limpia en Windows, Python 3.11 y las dependencias de `requirements-trial.txt` se verificaron ambos catálogos de diagnóstico y las 90 pruebas de escritorio. El laboratorio sintético funcionó sin cliente de juego. Los ensayos históricos de la aplicación que se describen al final pertenecen a otra batería. Esta actualización no corrige ni revalida esos fallos históricos.
+
+La instalación de desarrollo permitió ensayar [objetivos locales y alas](AUTONOMIA.md), [objetos](INTERACCION.md), [dos carreras](KART.md) y [maniobras de cabina](RETOS.md). El código transferible de cabina se validó en reproducción. No se probó el avatar de Arbor. Conserva el control de movimiento desactivado hasta adaptar el cuerpo, la sesión y cada entrada.
+
 ## Ruta de escritorio de diciembre de 2026
 
 - En la instalación de desarrollo dos personas en cuentas separadas comprobaron la conversación bidireccional entre PC y visor, los contactos de cabeza y ambos lados del pecho, la mirada, el avance continuo y una llegada en diagonal. Se midió aceleración seguida de frenado. La animación de carrera y el contacto visual final resultaron variables. De las 37 zonas, las otras 34 quedan por verificar individualmente.

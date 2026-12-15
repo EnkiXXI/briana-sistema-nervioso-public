@@ -1,7 +1,7 @@
-"""EXPERIMENTAL Pose v2 (Pose + heading, 18 bytes) codec and dual-geometry decoder. OFFLINE ONLY.
+"""Pose and heading codec with simulated fixtures and live desktop decoding.
 
-No shader emits v2 yet: every v2 panel here is a FIXTURE drawn by this module. Not wired
-to the engine, the app, Unity or the installed cabin.
+The roaming pilot currently checks the 5x72 layout. The original experimental
+protocol description below also documents the other layout used by tests.
 
 Contract (Briana's proposal, with the clarifications marked [G] documented in the report):
   header 40 bits 0x71E4A9235D (Pose v1 0x5A67D18E23, lab heading 0x6B3C91D7A5)
@@ -23,6 +23,7 @@ Geometry (ROI .55,.925,.44,.065 of the frame):
   Bit k of the 144-bit stream = byte k//8, bit k%8 (LSB first); data rows in order.
   v1 (5x48, Pose header) is decoded by the INSTALLED-equivalent review/brujula/pose.decode.
 """
+from functools import lru_cache
 import math
 import sys
 from pathlib import Path
@@ -128,19 +129,35 @@ def draw(frame, data, layout, roi=ROI):
 
 
 # ------------------------------------------------------------------ decoder
-def _cells(frame, roi, rows, cols):
-    h, w = frame.shape[:2]; x, y, rw, rh = roi
-    if rw * w / cols < MIN_CELL_PX or rh * h / rows < MIN_CELL_PX:
-        return None
-    out = np.zeros((rows, cols, 3), float)
+@lru_cache(maxsize=8)
+def _grid(h, w, roi, rows, cols):
+    """Group identical sampling footprints so median reductions are batched."""
+    x, y, rw, rh = roi
+    groups = {}
     for r in range(rows):
-        y0, y1 = int((y + rh * (r + .25) / rows) * h), int((y + rh * (r + .75) / rows) * h)
+        y0, y1 = (int((y + rh * (r + f) / rows) * h) for f in (.25, .75))
         for c in range(cols):
-            x0, x1 = int((x + rw * (c + .25) / cols) * w), int((x + rw * (c + .75) / cols) * w)
-            patch = frame[y0:max(y1, y0 + 1), x0:max(x1, x0 + 1)]
-            if not patch.size:
-                return None
-            out[r, c] = np.median(patch.reshape(-1, 3), axis=0)[::-1]
+            x0, x1 = (int((x + rw * (c + f) / cols) * w) for f in (.25, .75))
+            groups.setdefault((max(1, y1-y0), max(1, x1-x0)), []).append((r, c, y0, x0))
+    result = []
+    for (height, width), locations in groups.items():
+        r, c, yy, xx = np.array(locations).T
+        result.append((r, c, yy[:, None, None] + np.arange(height)[None, :, None],
+                       xx[:, None, None] + np.arange(width)[None, None, :]))
+    return result
+
+
+def _cells(frame, roi, rows, cols):
+    h, w = frame.shape[:2]
+    x, y, rw, rh = roi
+    if rw*w/cols < MIN_CELL_PX or rh*h/rows < MIN_CELL_PX:
+        return None
+    if min(x,y) < 0 or x+rw > 1 or y+rh > 1:
+        return None
+    out = np.empty((rows, cols, 3), float)
+    for r, c, yy, xx in _grid(h, w, tuple(roi), rows, cols):
+        patches = frame[yy, xx].reshape(len(r), -1, 3)
+        out[r,c] = np.median(patches, axis=1)[:, ::-1]
     return out
 
 

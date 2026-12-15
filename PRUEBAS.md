@@ -13,7 +13,7 @@ py -3.11 -m venv .venv
 .\Pruebas.ps1 -Modo Tests
 ```
 
-La primera prueba comprueba los dos catálogos MCP históricos. La segunda ejecuta 32 pruebas locales con datos sintéticos, sin enviar entradas ni reproducir audio. Estas dependencias cubren la ruta de escritorio descrita aquí. La aplicación histórica y el reconocimiento opcional con modelos externos tienen sus propios requisitos.
+La primera prueba comprueba los dos catálogos MCP históricos. La segunda ejecuta 90 pruebas locales con datos sintéticos, sin enviar entradas ni reproducir audio. Estas dependencias cubren la ruta de escritorio descrita aquí. La aplicación histórica y el reconocimiento opcional con modelos externos tienen sus propios requisitos.
 
 ## 2. Vincula el perfil y comprueba los sensores
 
@@ -49,7 +49,7 @@ Ejecuta cada ensayo por separado. El primero corrige la mirada sin avanzar. El s
 
 ## 5. Enlaza Codex y la llamada
 
-Para lectura por MCP, usa `sense.py` por stdio. Para probar el servidor de navegación temporal, con Codex CLI instalado y autorizado, ejecuta `.\Pruebas.ps1 -Modo Codex -AutorizarMovimiento -Segundos 60`. Ofrece `sna_sense`, `sna_view` y `sna_pulse`. La vista comparte una captura con el cliente MCP. Cada movimiento necesita una vista reciente y un identificador de solicitud. Repetir el identificador con los mismos argumentos recupera el recibo durante la sesión. La acción experimental `approach` requiere además `-AcercamientoMCP`, un objetivo frontal centrado y tiempo suficiente. No corre.
+Para lectura por MCP, usa `sense.py` por stdio. Para probar el servidor de navegación temporal, con Codex CLI instalado y autorizado, ejecuta `.\Pruebas.ps1 -Modo Codex -AutorizarMovimiento -Segundos 60`. Ofrece `sna_sense`, `sna_view` y `sna_pulse` para control directo. Para los objetivos locales y la selección de modo consulta [AUTONOMIA.md](AUTONOMIA.md). La vista comparte una captura con el cliente MCP. Cada movimiento necesita una vista reciente y un identificador de solicitud. Repetir el identificador con los mismos argumentos recupera el recibo durante la sesión. La acción experimental `approach` requiere además `-AcercamientoMCP`, un objetivo frontal centrado y tiempo suficiente. No corre.
 
 La llamada nativa se inicia manualmente. Comprueba si tu sesión tiene acceso a herramientas. El servidor MCP no transporta voz. El puente de retorno captura el audio del proceso de VRChat seleccionado, incluidos los sonidos del mundo. No graba archivos ni cambia los dispositivos predeterminados. Comprueba por separado el audio que ya sale de Codex por el cable hacia el juego.
 

@@ -2,6 +2,8 @@
 
 import base64, contextlib, io, secrets
 from explore import evaluate
+from supervisor import Supervisor, GOALS
+from reflex import PREFERENCES
 import time
 import json
 import re
@@ -14,7 +16,7 @@ from pilot import Mutex, Pilot, ROOT, angle, require, stop, support
 TOKEN = ROOT / "arm.local.json"
 
 
-def grant(seconds, approach=False):
+def grant(seconds, approach=False, autonomy=False, profile="auto"):
     require(1 <= seconds <= 600, "duration")
     require(not stop(), "paused")
     p = Pilot()
@@ -26,6 +28,8 @@ def grant(seconds, approach=False):
             room=p.room,
             nonce=secrets.token_hex(12),
             approach=approach,
+            autonomy=autonomy,
+            profile=profile,
         )
         TOKEN.write_text(json.dumps(obj))
     finally:
@@ -48,13 +52,35 @@ def spec(name, desc, attrs=None):
             type="object", properties=attrs or {}, additionalProperties=False, required=list(attrs or {})
         ),
         annotations=dict(
-            readOnlyHint=not attrs, destructiveHint=False, idempotentHint=True, openWorldHint=False
+            readOnlyHint=(not attrs and name != "sna_stop") or name == "sna_wait",
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
         ),
     )
 
 
 CHOICES = ("step", "turn_left", "turn_right", "look_up", "look_down", "approach")
 TOOLS = [
+    spec("sna_profile", "Mide recursos y latencia de la visión local sin mover el avatar."),
+    spec(
+        "sna_goal",
+        "Objetivo local temporal en sala privada. Requiere permiso de autonomía. Consulta el resultado en sna_state.",
+        dict(
+            goal=dict(type="string", enum=list(GOALS)),
+            seconds=dict(type="integer", minimum=3, maximum=120),
+            request_id=dict(type="string", pattern="^[a-zA-Z0-9_-]{1,60}$"),
+        ),
+    ),
+    spec(
+        "sna_wait",
+        "Espera hasta 20 segundos al resultado local. No devuelve capturas ni inicia acciones.",
+        dict(seconds=dict(type="integer", minimum=0, maximum=20)),
+    ),
+    spec(
+        "sna_state", "Resumen del objetivo, estado, rendimiento y eventos recientes. No envía imágenes."
+    ),
+    spec("sna_stop", "Cancela el objetivo local de esta sesión y comprueba la detención."),
     spec("sna_sense", "Estado corporal reciente, sin imagen."),
     spec(
         "sna_view",
@@ -77,13 +103,40 @@ class Session:
         self.last = None
         self.results = {}
         self.grant = read_grant()
+        self.supervisor = Supervisor((self.grant or {}).get("profile", "auto"))
         self.deadline = time.monotonic() + max(0, self.grant["until"] - time.time()) if self.grant else 0
 
     def run(self, name, args):
         require(isinstance(args, dict), "arguments")
+        if name == "sna_wait" and set(args) == {"seconds"}:
+            return self.supervisor.wait(args["seconds"]), None
+        if name == "sna_state" and not args:
+            return self.supervisor.status(), None
+        if name == "sna_stop" and not args:
+            self.last = None
+            return self.supervisor.halt(), None
+        if name == "sna_profile" and not args:
+            return self.supervisor.inspect(), None
+        if name == "sna_goal":
+            require(set(args) == {"goal", "seconds", "request_id"}, "arguments")
+
+            def lease():
+                require(
+                    not stop()
+                    and self.grant
+                    and read_grant() == self.grant
+                    and time.monotonic() + 0.45 < self.deadline,
+                    "paused or expired",
+                )
+
+            self.last = None
+            return self.supervisor.start(
+                args["goal"], args["seconds"], args["request_id"], self.grant, lease
+            ), None
         if name == "sna_sense" and not args:
             return sense.observe(), None
         if name == "sna_pulse":
+            require(not self.supervisor.busy(), "goal active")
             require(set(args) == {"action", "request_id", "view_id"}, "arguments")
             key = args["request_id"]
             action = args["action"]
@@ -200,26 +253,31 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--grant-seconds", type=int)
     parser.add_argument("--allow-approach", action="store_true")
+    parser.add_argument("--allow-autonomy", action="store_true")
+    parser.add_argument("--profile", choices=PREFERENCES, default="auto")
     args = parser.parse_args()
     if args.grant_seconds is not None:
-        return grant(args.grant_seconds, args.allow_approach)
+        return grant(args.grant_seconds, args.allow_approach, args.allow_autonomy, args.profile)
     client = Session()
-    for line in sys.stdin:
-        if len(line) > 65536:
-            return
-        try:
-            req = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(req, dict):
-            continue
-        if "id" not in req:
-            continue
-        try:
-            out = dict(result=client.handle(req["method"], req.get("params") or {}))
-        except Exception:
-            out = dict(error=dict(code=-32601, message="unsupported"))
-        print(json.dumps(dict(out, jsonrpc="2.0", id=req["id"])), flush=True)
+    try:
+        for line in sys.stdin:
+            if len(line) > 65536:
+                return
+            try:
+                req = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(req, dict):
+                continue
+            if "id" not in req:
+                continue
+            try:
+                out = dict(result=client.handle(req["method"], req.get("params") or {}))
+            except Exception:
+                out = dict(error=dict(code=-32601, message="unsupported"))
+            print(json.dumps(dict(out, jsonrpc="2.0", id=req["id"])), flush=True)
+    finally:
+        client.supervisor.halt()
 
 
 if __name__ == "__main__":

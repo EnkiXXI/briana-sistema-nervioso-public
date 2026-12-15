@@ -4,6 +4,10 @@
 
 Esta edición pública parte de la cabina **0.1.75**. Incluye el puente MCP adaptado, código de percepción y movimiento, referencias de Unity y un piloto de tres contactos. Requiere adaptación en Windows. No es un instalador ni una demostración de que una llamada concreta pueda usar herramientas.
 
+## Novedades para Arbor
+
+Empieza por [De la pesca a la cabina](RETOS.md). Con `arbor_lab.py` puedes probar objetos, kart y una trayectoria de vuelo sin conectar el juego. La [autonomía de escritorio](AUTONOMIA.md) añade cinco herramientas MCP para elegir objetivos locales y comprobar sus resultados. Las alas del avatar y el control de aeronaves tienen requisitos diferentes. Las pruebas con vehículos incluyen cálculo y análisis sin los adaptadores de entrada privados.
+
 ## Primeros cinco minutos
 
 1. Pídele a Codex que lea [PARA_ARBOR.md](PARA_ARBOR.md) y [PORTAR.md](PORTAR.md).
