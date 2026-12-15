@@ -1,0 +1,60 @@
+using System;using System.IO;using System.Linq;using System.Collections.Generic;using UnityEngine;using UnityEditor;using UnityEditor.Animations;using UnityEditor.SceneManagement;using Newtonsoft.Json;using VRC.SDK3.Avatars.Components;
+public static class BuildSpatialCandidate26998 {
+const string DIR="Assets/SpatialIntegration26998/Candidate2";
+const string OUT="Temp/SNA";
+static float[] V(Vector3 v)=>new[]{v.x,v.y,v.z};
+static string Hash(string p)=>BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p))).Replace("-","").ToLowerInvariant();
+public static void Run(){try{
+Directory.CreateDirectory(DIR);AssetDatabase.Refresh();File.WriteAllText(OUT+"/body_stage.txt","source_guard");
+var baseline=JsonConvert.DeserializeObject<Dictionary<string,string>>(File.ReadAllText(OUT+"/body_source_hashes.json"));
+foreach(var x in baseline)if(Hash(x.Key)!=x.Value)throw new Exception("Source dependency changed: "+x.Key);
+var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/BrianaDualMode26803/BrianaDualMode.prefab");
+File.WriteAllText(OUT+"/body_stage.txt","load_source");var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+var go=UnityEngine.Object.Instantiate(source);go.name="BrianaSpatialCandidate26998";File.WriteAllText(OUT+"/body_stage.txt","instantiated");
+var originalCount=go.GetComponentsInChildren<Component>(true).Length;
+var grip=go.transform.Find("BRI_HandHold/HUD");if(!grip)throw new Exception("No proven HUD mesh");
+var panel=new GameObject("BRI_SpatialXYZ26998");panel.transform.SetParent(go.transform,false);
+panel.AddComponent<MeshFilter>().sharedMesh=grip.GetComponent<MeshFilter>().sharedMesh;
+var renderer=panel.AddComponent<MeshRenderer>();renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
+var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/SpatialIntegration26998/PoseXYZ.shader");if(!shader||ShaderUtil.ShaderHasError(shader))throw new Exception("XYZ shader invalid");
+var mat=new Material(shader);mat.SetFloat("_Local",0);mat.SetFloat("_LabTick",-1);AssetDatabase.CreateAsset(mat,DIR+"/XYZ.mat");renderer.sharedMaterial=mat;
+var descriptor=go.GetComponent<VRCAvatarDescriptor>();var layers=descriptor.baseAnimationLayers;
+int fx=Array.FindIndex(layers,x=>x.type==VRCAvatarDescriptor.AnimLayerType.FX);if(fx<0)throw new Exception("Missing FX");
+var old=layers[fx].animatorController;string fxPath=DIR+"/SpatialFX.controller";
+if(!AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(old),fxPath))throw new Exception("FX copy failed");
+var ctl=AssetDatabase.LoadAssetAtPath<AnimatorController>(fxPath);if(!ctl.parameters.Any(p=>p.name=="IsLocal"))ctl.AddParameter("IsLocal",AnimatorControllerParameterType.Bool);
+ctl.AddLayer("Spatial XYZ local-only");var layer=ctl.layers.Last();layer.defaultWeight=1;var ls=ctl.layers;ls[ls.Length-1]=layer;ctl.layers=ls;
+AnimatorState[] states=new AnimatorState[2];
+for(int i=0;i<2;i++){var clip=new AnimationClip{name=i==0?"XYZ_RemoteHidden":"XYZ_LocalVisible"};
+clip.SetCurve("BRI_SpatialXYZ26998",typeof(MeshRenderer),"material._Local",AnimationCurve.Constant(0,1,i));
+AssetDatabase.CreateAsset(clip,DIR+"/"+clip.name+".anim");states[i]=layer.stateMachine.AddState(clip.name);states[i].motion=clip;states[i].writeDefaultValues=false;}
+layer.stateMachine.defaultState=states[0];
+var a=states[0].AddTransition(states[1]);a.hasExitTime=false;a.duration=0;a.AddCondition(AnimatorConditionMode.If,0,"IsLocal");
+var b=states[1].AddTransition(states[0]);b.hasExitTime=false;b.duration=0;b.AddCondition(AnimatorConditionMode.IfNot,0,"IsLocal");
+layers[fx].animatorController=ctl;layers[fx].isDefault=false;descriptor.baseAnimationLayers=layers;
+var rays=new Dictionary<string,object>();
+foreach(var c in go.GetComponentsInChildren<Component>(true).Where(c=>c&&c.GetType().Name=="VRCRaycast"&&c.transform.parent.name=="BRI_Spatial26760")){
+var so=new SerializedObject(c);var root=so.FindProperty("rootTransform").objectReferenceValue as Transform;
+var direction=so.FindProperty("raycastDirection").vector3Value;
+var origin=panel.transform.InverseTransformPoint(root.position);
+var dir=panel.transform.InverseTransformDirection(root.TransformDirection(direction)).normalized;
+rays[c.name]=new{origin_local=V(origin),direction_local=V(dir)};
+}
+if(rays.Count!=7)throw new Exception("Expected seven spatial rays");
+var spatialCurves=ctl.animationClips.Distinct().SelectMany(c=>AnimationUtility.GetCurveBindings(c)).Where(bnd=>bnd.type==typeof(Transform)&&bnd.path.StartsWith("BRI_Spatial26760")).ToArray();
+File.WriteAllText(OUT+"/spatial_transform_curves.json",JsonConvert.SerializeObject(spatialCurves.Select(c=>new{c.path,c.propertyName}),Formatting.Indented));
+var paths=rays.Keys.Select(n=>"BRI_Spatial26760/"+n).ToArray();
+var transformed=spatialCurves.Where(bnd=>paths.Any(p=>p==bnd.path||p.StartsWith(bnd.path+"/"))).ToArray();
+if(transformed.Length!=0)throw new Exception("Spatial ray transforms animated: calibration not rigid");
+File.WriteAllText(OUT+"/calibration_candidate.json",JsonConvert.SerializeObject(new{schema="briana.spatial.calibration/1",verified=false,body_token="BIND_AFTER_CLIENT_VALIDATION",calibration=new{calibration_id="body26998",epoch="BIND_AFTER_CLIENT_VALIDATION",rays,extrinsics_scale_with_pose=true,scale_range=new[]{.5,2.0}}},Formatting.Indented));
+var prefab=PrefabUtility.SaveAsPrefabAsset(go,DIR+"/BrianaSpatialCandidate.prefab");EditorSceneManager.SaveScene(scene,DIR+"/Candidate.unity");AssetDatabase.SaveAssets();
+// Measured render on actual root frame. Test material instance only; saved material stays remote-hidden.
+var testmat=new Material(mat);testmat.SetFloat("_Local",1);testmat.SetFloat("_LabTick",100);renderer.sharedMaterial=testmat;
+var cam=new GameObject("CalibrationRenderCamera").AddComponent<Camera>();cam.transform.position=new Vector3(0,1.6f,-3);cam.transform.LookAt(new Vector3(0,1.3f,0));cam.backgroundColor=Color.gray;cam.clearFlags=CameraClearFlags.SolidColor;
+var rt=new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32);cam.targetTexture=rt;cam.Render();RenderTexture.active=rt;var tex=new Texture2D(1920,1080,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,1920,1080),0,0);tex.Apply();File.WriteAllBytes(OUT+"/candidate_xyz_render.png",tex.EncodeToPNG());
+testmat.SetFloat("_Local",0);cam.Render();tex.ReadPixels(new Rect(0,0,1920,1080),0,0);tex.Apply();File.WriteAllBytes(OUT+"/candidate_xyz_remote.png",tex.EncodeToPNG());
+foreach(var x in baseline)if(Hash(x.Key)!=x.Value)throw new Exception("Source changed during candidate build: "+x.Key);
+File.WriteAllText(OUT+"/body_candidate.json",JsonConvert.SerializeObject(new{success=true,source_dependencies_preserved=baseline.Count,components_before=originalCount,components_after=prefab.GetComponentsInChildren<Component>(true).Length,rays=rays.Count,rig_position=V(panel.transform.position),rig_scale=V(panel.transform.lossyScale),local_only=true,extra_synced_parameters=0,client_validated=false,published=false},Formatting.Indented));
+EditorApplication.Exit(0);
+}catch(Exception e){Debug.LogException(e);File.WriteAllText(OUT+"/body_candidate_error.txt",e.ToString());EditorApplication.Exit(1);}}
+}

@@ -1,0 +1,119 @@
+Shader "Briana/TouchHUD32"
+{
+ Properties
+ {
+  _Local("Local viewer",Float)=0
+  _Z0("Head",Float)=0
+  _Z1("Left shoulder",Float)=0
+  _Z2("Right shoulder",Float)=0
+  _Z3("Left back",Float)=0
+  _Z4("Right back",Float)=0
+  _Z5("Left hand",Float)=0
+  _Z6("Right hand",Float)=0
+  _Z7("Tail",Float)=0
+  _Z8("Zone 8",Float)=0
+  _Z9("Zone 9",Float)=0
+  _Z10("Zone 10",Float)=0
+  _Z11("Zone 11",Float)=0
+  _Z12("Zone 12",Float)=0
+  _Z13("Zone 13",Float)=0
+  _Z14("Zone 14",Float)=0
+  _Z15("Zone 15",Float)=0
+  _Z16("Zone 16",Float)=0
+  _Z17("Zone 17",Float)=0
+  _Z18("Zone 18",Float)=0
+  _Z19("Zone 19",Float)=0
+  _Z20("Zone 20",Float)=0
+  _Z21("Zone 21",Float)=0
+  _Z22("Zone 22",Float)=0
+  _Z23("Zone 23",Float)=0
+  _Z24("Zone 24",Float)=0
+  _Z25("Zone 25",Float)=0
+  _Z26("Zone 26",Float)=0
+  _Z27("Zone 27",Float)=0
+  _Z28("Zone 28",Float)=0
+  _Z29("Zone 29",Float)=0
+  _Z30("Zone 30",Float)=0
+  _Z31("Zone 31",Float)=0
+
+
+ }
+ SubShader
+ {
+  Tags { "Queue"="Overlay+100" "RenderType"="Opaque" "IgnoreProjector"="True" }
+  Pass
+  {
+   Cull Off ZTest Always ZWrite Off
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "UnityCG.cginc"
+   float _Local,_Z0,_Z1,_Z2,_Z3,_Z4,_Z5,_Z6,_Z7,_Z8,_Z9,_Z10,_Z11,_Z12,_Z13,_Z14,_Z15,_Z16,_Z17,_Z18,_Z19,_Z20,_Z21,_Z22,_Z23,_Z24,_Z25,_Z26,_Z27,_Z28,_Z29,_Z30,_Z31;
+   float _VRChatCameraMode,_VRChatMirrorMode;
+   struct appdata {float4 vertex:POSITION;float2 uv:TEXCOORD0;};
+   struct v2f {float4 vertex:SV_POSITION;float2 uv:TEXCOORD0;};
+   v2f vert(appdata v)
+   {
+    v2f o;
+    // UV y grows from top to bottom, matching captured BGR images.
+    float2 screen=float2(.025+.45*v.uv.x,.05+.10*v.uv.y);
+    o.vertex=float4(screen.x*2-1,(1-screen.y*2)*_ProjectionParams.x,.5,1);o.uv=v.uv;return o;
+   }
+   fixed4 frag(v2f i):SV_Target
+   {
+    clip(_Local-.5);
+    // Not intended for mirrors, handheld cameras or screenshots from other views.
+    if (_VRChatCameraMode>0 || _VRChatMirrorMode>0) discard;
+    int col=min(35,(int)(i.uv.x*36));int row=min(2,(int)(i.uv.y*3));
+    float b=0;
+    if(row==0)
+    {
+     if(col==0 || col==7)return fixed4(1,0,1,1);
+     if(col==1 || col==6)return fixed4(0,1,1,1);
+     if(col==2)return fixed4(1,1,0,1);
+     if(col==3)return fixed4(0,0,1,1);
+     if(col==4)return fixed4(0,1,0,1);
+     if(col==5)return fixed4(1,0,0,1);
+     b=fmod(floor(_Time.y*4),2);
+     if(col==9)b=1-b;
+     if(col==10)b=1;
+     if(col==11)b=0;
+     if(col>=12)b=fmod(col,2);
+    }
+    else
+    {
+     if(col==0)b=_Z0;else if(col==1)b=_Z1;else if(col==2)b=_Z2;else if(col==3)b=_Z3;
+     else if(col==4)b=_Z4;else if(col==5)b=_Z5;else if(col==6)b=_Z6;else if(col==7)b=_Z7;
+     else if(col==8)b=_Z8;
+     else if(col==9)b=_Z9;
+     else if(col==10)b=_Z10;
+     else if(col==11)b=_Z11;
+     else if(col==12)b=_Z12;
+     else if(col==13)b=_Z13;
+     else if(col==14)b=_Z14;
+     else if(col==15)b=_Z15;
+     else if(col==16)b=_Z16;
+     else if(col==17)b=_Z17;
+     else if(col==18)b=_Z18;
+     else if(col==19)b=_Z19;
+     else if(col==20)b=_Z20;
+     else if(col==21)b=_Z21;
+     else if(col==22)b=_Z22;
+     else if(col==23)b=_Z23;
+     else if(col==24)b=_Z24;
+     else if(col==25)b=_Z25;
+     else if(col==26)b=_Z26;
+     else if(col==27)b=_Z27;
+     else if(col==28)b=_Z28;
+     else if(col==29)b=_Z29;
+     else if(col==30)b=_Z30;
+     else if(col==31)b=_Z31;
+     else b=1-fmod(col,2);
+     b=step(.5,b);if(row==2)b=1-b;
+    }
+    return fixed4(b,b,b,1);
+   }
+   ENDCG
+  }
+ }
+}

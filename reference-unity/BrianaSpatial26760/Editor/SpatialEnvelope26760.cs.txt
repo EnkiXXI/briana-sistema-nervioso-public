@@ -1,0 +1,123 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using VRC.Core;
+using VRC.SDK3.Avatars.Components;
+using VRC.SDK3.Avatars.ScriptableObjects;
+using VRC.SDKBase;
+using Newtonsoft.Json;
+using Object=UnityEngine.Object;
+
+// Separate LOCAL candidate. The published source and the three-ray candidate
+// are inputs only; no publisher/authentication override is used here.
+public static class SpatialEnvelope26760 {
+ const string W="Temp/SNA";
+ const string F="Assets/BrianaSpatialEnvelope26760",Src="Assets/BrianaSpatial26760/BrianaSpatial.prefab",Dst=F+"/BrianaSpatialEnvelope.prefab",Root="BRI_Spatial26760";
+ static void Need(bool x,string message){if(!x)throw new Exception(message);}
+ static void Save(string n,object value)=>File.WriteAllText(W+"/"+n+".json",JsonConvert.SerializeObject(value,Formatting.Indented));
+ static string Hash(string p)=>BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p))).Replace("-","").ToLowerInvariant();
+ static void Pin(){
+  Need(Application.dataPath.Replace("\\","/")=="PROJECT_ROOT/Assets","Wrong project");
+  Need(EditorUserBuildSettings.activeBuildTarget==BuildTarget.StandaloneWindows64,"PC only");
+ }
+ public static void Create(){try{
+  Pin();Need(!File.Exists(Dst),"Separate candidate already exists; no overwrite");
+  var hashes=AssetDatabase.GetDependencies(Src,true).Where(p=>p.StartsWith("Assets/")).SelectMany(p=>new[]{p,p+".meta"}).Where(File.Exists).Distinct().ToDictionary(p=>p,Hash);
+  Save("envelope_source_hashes",hashes);Directory.CreateDirectory(F);AssetDatabase.Refresh();
+  var g=PrefabUtility.LoadPrefabContents(Src);
+  try{
+   var d=g.GetComponent<VRCAvatarDescriptor>();Need(d,"No descriptor");
+   Need(g.GetComponent<PipelineManager>().blueprintId=="avtr_CONFIGURE","Wrong body");
+   var layers=d.baseAnimationLayers;int fx=Array.FindIndex(layers,l=>l.type==VRCAvatarDescriptor.AnimLayerType.FX);Need(fx>=0,"No FX");
+   Need(AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(layers[fx].animatorController),F+"/EnvelopeFX.controller"),"FX copy failed");
+   var ctrl=AssetDatabase.LoadAssetAtPath<AnimatorController>(F+"/EnvelopeFX.controller");layers[fx].animatorController=ctrl;d.baseAnimationLayers=layers;
+   var ep=Object.Instantiate(d.expressionParameters);AssetDatabase.CreateAsset(ep,F+"/EnvelopeParameters.asset");d.expressionParameters=ep;var ps=ep.parameters.ToList();
+   var root=g.transform.Find(Root);Need(root,"Three-ray root missing");
+   var sampling=ctrl.layers.Single(l=>l.name=="Spatial packet sampling");
+   Need(sampling.stateMachine.states.Length==17,"Sampling clock changed");
+   var specs=new[]{
+    new{name="FrontLeft",origin=new Vector3(-.28f,d.ViewPosition.y*.65f,.05f),direction=Vector3.forward,range=3f},
+    new{name="FrontRight",origin=new Vector3(.28f,d.ViewPosition.y*.65f,.05f),direction=Vector3.forward,range=3f},
+    new{name="FrontLow",origin=new Vector3(0,.18f,.05f),direction=Vector3.forward,range=3f},
+    new{name="Ceiling",origin=new Vector3(0,d.ViewPosition.y,0),direction=Vector3.up,range=6f}
+   };
+   foreach(var s in specs){
+    Need(!root.Find(s.name),"Duplicate origin");var origin=new GameObject(s.name);origin.transform.SetParent(root,false);origin.transform.localPosition=s.origin;
+    var result=new GameObject(s.name+"Result");result.transform.SetParent(root,false);
+    var ray=origin.AddComponent<VRCRaycast>();ray.RootTransform=origin.transform;ray.ResultTransform=result.transform;ray.RaycastDirection=s.direction;ray.Distance=s.range;
+    ray.ApplyTransformScale=true;ray.RaycastCollisionMode=VRCRaycast.CollisionMode.HitWorlds;ray.BehaviorOnMiss=VRCRaycast.MissBehavior.SnapToEnd;ray.Parameter="SNA_Space_"+s.name;
+    foreach(var suffix in new[]{"_Hit","_Ratio","_Distance","_Packet"}){
+     string name=ray.Parameter+suffix;bool hit=suffix=="_Hit";
+     Need(!ps.Any(p=>p.name==name)&&!ctrl.parameters.Any(p=>p.name==name),"Parameter conflict");
+     ctrl.AddParameter(name,hit?AnimatorControllerParameterType.Bool:AnimatorControllerParameterType.Float);
+     ps.Add(new VRCExpressionParameters.Parameter{name=name,valueType=hit?VRCExpressionParameters.ValueType.Bool:VRCExpressionParameters.ValueType.Float,defaultValue=suffix=="_Packet"?-1:0,saved=false,networkSynced=false});
+    }
+    foreach(var child in sampling.stateMachine.states){
+     var state=child.state;var driver=state.behaviours.OfType<VRCAvatarParameterDriver>().Single();Need(driver.localOnly,"Non-local sampling");
+     if(state.name=="Warmup")driver.parameters.Add(new VRC_AvatarParameterDriver.Parameter{name=ray.Parameter+"_Packet",type=VRC_AvatarParameterDriver.ChangeType.Set,value=-1});
+     else {
+      int phase=int.Parse(state.name.Substring("Sample ".Length));Need(phase>=0&&phase<16,"Invalid phase");
+      driver.parameters.Add(new VRC_AvatarParameterDriver.Parameter{name=ray.Parameter+"_Packet",source=ray.Parameter+"_Ratio",type=VRC_AvatarParameterDriver.ChangeType.Copy,convertRange=true,sourceMin=0,sourceMax=1,destMin=(phase+.1f)/16f,destMax=(phase+.9f)/16f});
+     }
+     EditorUtility.SetDirty(driver);
+    }
+   }
+   ep.parameters=ps.ToArray();EditorUtility.SetDirty(ep);EditorUtility.SetDirty(ctrl);PrefabUtility.SaveAsPrefabAsset(g,Dst);AssetDatabase.SaveAssets();
+  }finally{PrefabUtility.UnloadPrefabContents(g);}
+  Verify();EditorApplication.Exit(0);
+ }catch(Exception e){Save("envelope_create_error",new{error=e.ToString()});Debug.LogException(e);EditorApplication.Exit(1);}}
+ static void Verify(){
+  Pin();foreach(var kv in JsonConvert.DeserializeObject<Dictionary<string,string>>(File.ReadAllText(W+"/envelope_source_hashes.json")))Need(Hash(kv.Key)==kv.Value,"Input changed: "+kv.Key);
+  foreach(var kv in JsonConvert.DeserializeObject<Dictionary<string,string>>(File.ReadAllText(W+"/spatial_source_hashes.json")))Need(Hash(kv.Key)==kv.Value,"Published source changed: "+kv.Key);
+  var a=AssetDatabase.LoadAssetAtPath<GameObject>(Src);var b=AssetDatabase.LoadAssetAtPath<GameObject>(Dst);Need(a&&b,"Missing candidate");
+  var da=a.GetComponent<VRCAvatarDescriptor>();var db=b.GetComponent<VRCAvatarDescriptor>();
+  Need(da.ViewPosition==db.ViewPosition&&da.VisemeSkinnedMesh.sharedMesh==db.VisemeSkinnedMesh.sharedMesh&&da.VisemeBlendShapes.SequenceEqual(db.VisemeBlendShapes),"Face changed");
+  Need(da.expressionParameters.CalcTotalCost()==db.expressionParameters.CalcTotalCost(),"Network budget changed");
+  Need(a.GetComponentsInChildren<Renderer>(true).Length==b.GetComponentsInChildren<Renderer>(true).Length,"Renderers changed");
+  var original=a.GetComponentsInChildren<VRCRaycast>(true);var all=b.GetComponentsInChildren<VRCRaycast>(true);
+  Need(all.Length==original.Length+4,"Ray count mismatch");
+  foreach(var old in original){
+   string path=AnimationUtility.CalculateTransformPath(old.transform,a.transform);var keep=b.transform.Find(path).GetComponent<VRCRaycast>();
+   Need(keep&&keep.Parameter==old.Parameter&&keep.Distance==old.Distance&&keep.RaycastDirection==old.RaycastDirection&&keep.ApplyTransformScale==old.ApplyTransformScale&&keep.ApplyRotation==old.ApplyRotation&&keep.AlignmentAxis==old.AlignmentAxis&&keep.BehaviorOnMiss==old.BehaviorOnMiss&&keep.RaycastCollisionMode==old.RaycastCollisionMode,"Old ray changed "+path);
+   Need(AnimationUtility.CalculateTransformPath(keep.RootTransform,b.transform)==AnimationUtility.CalculateTransformPath(old.RootTransform,a.transform)&&AnimationUtility.CalculateTransformPath(keep.ResultTransform,b.transform)==AnimationUtility.CalculateTransformPath(old.ResultTransform,a.transform),"Old ray links changed");
+  }
+  var added=all.Where(r=>r.Parameter!=null&&r.Parameter.StartsWith("SNA_Space_")).ToArray();Need(added.Length==7,"Expected seven spatial rays");
+  Need(added.All(r=>r.RootTransform&&r.ResultTransform&&r.BehaviorOnMiss==VRCRaycast.MissBehavior.SnapToEnd&&r.RaycastCollisionMode==VRCRaycast.CollisionMode.HitWorlds),"Bad spatial configuration");
+  Save("envelope_verified",new{success=true,candidate=Dst,publication=false,sourceHashes=true,originalRaysPreserved=original.Length,spatialRays=added.Length,allRays=all.Length,networkBits=db.expressionParameters.CalcTotalCost(),localParameters=db.expressionParameters.parameters.Count(p=>!p.networkSynced),notes="Four additional collider samples: body sides, low obstacle, ceiling. Not a complete swept-body volume; no free-space guarantee."});
+ }
+ public static async void BuildAuthenticated(){try{
+  // Normal SDK stored-session refresh. No credentials are read or printed by
+  // this task, and no account/UI guard is bypassed if the refresh fails.
+  Pin();var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+  // Same initialization order as the SDK's Show Control Panel / EnvConfig.
+  // Batch executeMethod can run before EnvConfig's first editor update.
+  API.SetOnlineMode(true);
+  if(!ConfigManager.RemoteConfig.IsInitialized())ConfigManager.RemoteConfig.Init();
+  for(int i=0;i<120&&!ConfigManager.RemoteConfig.IsInitialized();i++)await System.Threading.Tasks.Task.Delay(500);
+  Need(ConfigManager.RemoteConfig.IsInitialized(),"SDK remote configuration unavailable");
+  await (System.Threading.Tasks.Task)typeof(PoseAvatar26704).GetMethod("Auth",flags).Invoke(null,null);
+  Need(APIUser.IsLoggedIn,"SDK session unavailable");
+  Save("envelope_session_ready",new{success=true,utc=DateTime.UtcNow});BuildTest();
+ }catch(Exception e){Save("envelope_session_blocked",new{reason=e.GetBaseException().GetType().Name,utc=DateTime.UtcNow,publication=false});EditorApplication.Exit(1);}}
+ public static async void BuildTest(){try{
+  Verify();var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);var g=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Dst));EditorSceneManager.SaveScene(scene,F+"/Test.unity");
+  var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+  var builder=await (System.Threading.Tasks.Task<VRC.SDK3A.Editor.IVRCSdkAvatarBuilderApi>)typeof(PoseAvatar26704).GetMethod("Builder",flags).Invoke(null,new object[]{g});
+  SessionState.SetBool("Envelope26760Build",true);await builder.BuildAndTest(g);
+  Save("envelope_local_test_built",new{success=true,utc=DateTime.UtcNow,publication=false});SessionState.SetBool("Envelope26760Build",false);EditorApplication.Exit(0);
+ }catch(Exception e){SessionState.SetBool("Envelope26760Build",false);Save("envelope_build_error",new{error=e.ToString()});Debug.LogException(e);EditorApplication.Exit(1);}}
+ public class AuditBuilt:VRC.SDKBase.Editor.BuildPipeline.IVRCSDKPreprocessAvatarCallback {
+  public int callbackOrder=>int.MaxValue;
+  public bool OnPreprocessAvatar(GameObject g){if(!SessionState.GetBool("Envelope26760Build",false))return true;
+   var rays=g.GetComponentsInChildren<VRCRaycast>(true);var spatial=rays.Where(r=>r.Parameter!=null&&r.Parameter.Contains("SNA_Space_")).ToArray();
+   var d=g.GetComponent<VRCAvatarDescriptor>();var packets=d.expressionParameters.parameters.Where(p=>p.name.Contains("SNA_Space_")&&p.name.EndsWith("_Packet")).ToArray();
+   bool ok=spatial.Length==7&&rays.Length==14&&packets.Length==7&&packets.All(p=>!p.networkSynced)&&spatial.All(r=>r.RootTransform&&r.ResultTransform&&r.BehaviorOnMiss==VRCRaycast.MissBehavior.SnapToEnd);
+   Save("envelope_processed_audit",new{success=ok,spatial=spatial.Select(r=>new{r.Parameter,r.Distance}),allRays=rays.Length,packets=packets.Length,networkBits=d.expressionParameters.CalcTotalCost()});Need(ok,"Processed envelope contract failed");return true;
+  }
+ }
+}

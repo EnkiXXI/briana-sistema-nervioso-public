@@ -1,0 +1,1369 @@
+{
+  "name": "briana-body/2",
+  "fields": [
+    {
+      "id": "T0",
+      "group": "touch",
+      "field": "Z0",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z0",
+      "source": "SNA2_Raw_T0",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 head",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 head",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T0_Packet"
+    },
+    {
+      "id": "T1",
+      "group": "touch",
+      "field": "Z1",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z1",
+      "source": "SNA2_Raw_T1",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 shoulder_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 shoulder_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T1_Packet"
+    },
+    {
+      "id": "T2",
+      "group": "touch",
+      "field": "Z2",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z2",
+      "source": "SNA2_Raw_T2",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 shoulder_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 shoulder_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T2_Packet"
+    },
+    {
+      "id": "T3",
+      "group": "touch",
+      "field": "Z3",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z3",
+      "source": "SNA2_Raw_T3",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 back_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 back_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T3_Packet"
+    },
+    {
+      "id": "T4",
+      "group": "touch",
+      "field": "Z4",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z4",
+      "source": "SNA2_Raw_T4",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 back_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 back_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T4_Packet"
+    },
+    {
+      "id": "T5",
+      "group": "touch",
+      "field": "Z5",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z5",
+      "source": "SNA2_Raw_T5",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 hand_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 hand_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T5_Packet"
+    },
+    {
+      "id": "T6",
+      "group": "touch",
+      "field": "Z6",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z6",
+      "source": "SNA2_Raw_T6",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 hand_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 hand_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T6_Packet"
+    },
+    {
+      "id": "T7",
+      "group": "touch",
+      "field": "Z7",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z7",
+      "source": "SNA2_Raw_T7",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 tail",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 tail",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T7_Packet"
+    },
+    {
+      "id": "T8",
+      "group": "touch",
+      "field": "Z8",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z8",
+      "source": "SNA2_Raw_T8",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 cheek_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 cheek_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T8_Packet"
+    },
+    {
+      "id": "T9",
+      "group": "touch",
+      "field": "Z9",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z9",
+      "source": "SNA2_Raw_T9",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 cheek_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 cheek_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T9_Packet"
+    },
+    {
+      "id": "T10",
+      "group": "touch",
+      "field": "Z10",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z10",
+      "source": "SNA2_Raw_T10",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 chest_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 chest_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T10_Packet"
+    },
+    {
+      "id": "T11",
+      "group": "touch",
+      "field": "Z11",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z11",
+      "source": "SNA2_Raw_T11",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 chest_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 chest_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T11_Packet"
+    },
+    {
+      "id": "T12",
+      "group": "touch",
+      "field": "Z12",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z12",
+      "source": "SNA2_Raw_T12",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 abdomen",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 abdomen",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T12_Packet"
+    },
+    {
+      "id": "T13",
+      "group": "touch",
+      "field": "Z13",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z13",
+      "source": "SNA2_Raw_T13",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 thigh_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 thigh_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T13_Packet"
+    },
+    {
+      "id": "T14",
+      "group": "touch",
+      "field": "Z14",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z14",
+      "source": "SNA2_Raw_T14",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 thigh_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 thigh_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T14_Packet"
+    },
+    {
+      "id": "T15",
+      "group": "touch",
+      "field": "Z15",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z15",
+      "source": "SNA2_Raw_T15",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 shin_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 shin_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T15_Packet"
+    },
+    {
+      "id": "T16",
+      "group": "touch",
+      "field": "Z16",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z16",
+      "source": "SNA2_Raw_T16",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 shin_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 shin_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T16_Packet"
+    },
+    {
+      "id": "T17",
+      "group": "touch",
+      "field": "Z17",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z17",
+      "source": "SNA2_Raw_T17",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 forearm_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 forearm_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T17_Packet"
+    },
+    {
+      "id": "T18",
+      "group": "touch",
+      "field": "Z18",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z18",
+      "source": "SNA2_Raw_T18",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 forearm_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 forearm_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T18_Packet"
+    },
+    {
+      "id": "T19",
+      "group": "touch",
+      "field": "Z19",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z19",
+      "source": "SNA2_Raw_T19",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch20 tail_tip",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch20 tail_tip",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T19_Packet"
+    },
+    {
+      "id": "T20",
+      "group": "touch",
+      "field": "Z20",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z20",
+      "source": "SNA2_Raw_T20",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 neck_back",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 neck_back",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T20_Packet"
+    },
+    {
+      "id": "T21",
+      "group": "touch",
+      "field": "Z21",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z21",
+      "source": "SNA2_Raw_T21",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 upper_arm_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 upper_arm_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T21_Packet"
+    },
+    {
+      "id": "T22",
+      "group": "touch",
+      "field": "Z22",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z22",
+      "source": "SNA2_Raw_T22",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 upper_arm_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 upper_arm_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T22_Packet"
+    },
+    {
+      "id": "T23",
+      "group": "touch",
+      "field": "Z23",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z23",
+      "source": "SNA2_Raw_T23",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 elbow_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 elbow_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T23_Packet"
+    },
+    {
+      "id": "T24",
+      "group": "touch",
+      "field": "Z24",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z24",
+      "source": "SNA2_Raw_T24",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 elbow_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 elbow_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T24_Packet"
+    },
+    {
+      "id": "T25",
+      "group": "touch",
+      "field": "Z25",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z25",
+      "source": "SNA2_Raw_T25",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 wrist_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 wrist_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T25_Packet"
+    },
+    {
+      "id": "T26",
+      "group": "touch",
+      "field": "Z26",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z26",
+      "source": "SNA2_Raw_T26",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 wrist_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 wrist_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T26_Packet"
+    },
+    {
+      "id": "T27",
+      "group": "touch",
+      "field": "Z27",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z27",
+      "source": "SNA2_Raw_T27",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 knee_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 knee_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T27_Packet"
+    },
+    {
+      "id": "T28",
+      "group": "touch",
+      "field": "Z28",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z28",
+      "source": "SNA2_Raw_T28",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 knee_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 knee_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T28_Packet"
+    },
+    {
+      "id": "T29",
+      "group": "touch",
+      "field": "Z29",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z29",
+      "source": "SNA2_Raw_T29",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 foot_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 foot_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T29_Packet"
+    },
+    {
+      "id": "T30",
+      "group": "touch",
+      "field": "Z30",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z30",
+      "source": "SNA2_Raw_T30",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 foot_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 foot_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T30_Packet"
+    },
+    {
+      "id": "T31",
+      "group": "touch",
+      "field": "Z31",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z31",
+      "source": "SNA2_Raw_T31",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Touch32 tail_middle",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Touch32 tail_middle",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T31_Packet"
+    },
+    {
+      "id": "T32",
+      "group": "touch",
+      "field": "Z32",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z32",
+      "source": "SNA2_Raw_T32",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Private boundary pelvis_front",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Private boundary pelvis_front",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T32_Packet"
+    },
+    {
+      "id": "T33",
+      "group": "touch",
+      "field": "Z33",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z33",
+      "source": "SNA2_Raw_T33",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Private boundary buttock_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Private boundary buttock_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T33_Packet"
+    },
+    {
+      "id": "T34",
+      "group": "touch",
+      "field": "Z34",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z34",
+      "source": "SNA2_Raw_T34",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Private boundary buttock_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Private boundary buttock_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T34_Packet"
+    },
+    {
+      "id": "T35",
+      "group": "touch",
+      "field": "Z35",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z35",
+      "source": "SNA2_Raw_T35",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Private boundary inner_thigh_left",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Private boundary inner_thigh_left",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T35_Packet"
+    },
+    {
+      "id": "T36",
+      "group": "touch",
+      "field": "Z36",
+      "hud_path": "BrianaTouchSenseV2/HUD",
+      "property": "material._Z36",
+      "source": "SNA2_Raw_T36",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Private boundary inner_thigh_right",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Private boundary inner_thigh_right",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_T36_Packet"
+    },
+    {
+      "id": "W_Armed",
+      "group": "wing",
+      "field": "Armed",
+      "hud_path": "BRI_WingCommand/HUD",
+      "property": "material._Armed",
+      "source": "SNA2_Raw_W_Armed",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Wing HUD Arm",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Wing HUD Arm",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_W_Armed_Packet"
+    },
+    {
+      "id": "W_Prepared",
+      "group": "wing",
+      "field": "Prepared",
+      "hud_path": "BRI_WingCommand/HUD",
+      "property": "material._Prepared",
+      "source": "SNA2_Raw_W_Prepared",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Wing HUD Prepared",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Wing HUD Prepared",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_W_Prepared_Packet"
+    },
+    {
+      "id": "W_Grounded",
+      "group": "wing",
+      "field": "Grounded",
+      "hud_path": "BRI_WingCommand/HUD",
+      "property": "material._Grounded",
+      "source": "SNA2_Raw_W_Grounded",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Wing HUD Ground",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "Wing HUD Ground",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_W_Grounded_Packet"
+    },
+    {
+      "id": "W_B0",
+      "group": "wing",
+      "field": "B0",
+      "hud_path": "BRI_WingCommand/HUD",
+      "property": "material._B0",
+      "source": "SNA2_Raw_W_B0",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 0",
+          "value": 0.0
+        },
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 1",
+          "value": 1.0
+        },
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 2",
+          "value": 0.0
+        },
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 3",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_W_B0_Packet"
+    },
+    {
+      "id": "W_B1",
+      "group": "wing",
+      "field": "B1",
+      "hud_path": "BRI_WingCommand/HUD",
+      "property": "material._B1",
+      "source": "SNA2_Raw_W_B1",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 0",
+          "value": 0.0
+        },
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 1",
+          "value": 0.0
+        },
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 2",
+          "value": 1.0
+        },
+        {
+          "layer": "Wing HUD mode",
+          "state": "Mode 3",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_W_B1_Packet"
+    },
+    {
+      "id": "G_Enabled",
+      "group": "grip",
+      "field": "Enabled",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._Enabled",
+      "source": "SNA2_Raw_G_Enabled",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG Enabled",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG Enabled",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_Enabled_Packet"
+    },
+    {
+      "id": "W_Grip",
+      "group": "wing",
+      "field": "Grip",
+      "hud_path": "BRI_WingCommand/HUD",
+      "property": "material._Grip",
+      "source": "SNA2_Raw_W_Grip",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG Legacy suppression",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG Legacy suppression",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_W_Grip_Packet"
+    },
+    {
+      "id": "G_Armed",
+      "group": "grip",
+      "field": "Armed",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._Armed",
+      "source": "SNA2_Raw_G_Armed",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG Armed",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG Armed",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_Armed_Packet"
+    },
+    {
+      "id": "G_Grounded",
+      "group": "grip",
+      "field": "Grounded",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._Grounded",
+      "source": "SNA2_Raw_G_Grounded",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG Grounded",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG Grounded",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_Grounded_Packet"
+    },
+    {
+      "id": "G_Prepared",
+      "group": "grip",
+      "field": "Prepared",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._Prepared",
+      "source": "SNA2_Raw_G_Prepared",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG Prepared",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG Prepared",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_Prepared_Packet"
+    },
+    {
+      "id": "G_Left",
+      "group": "grip",
+      "field": "Left",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._Left",
+      "source": "SNA2_Raw_G_Left",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG GrabL",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG GrabL",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_Left_Packet"
+    },
+    {
+      "id": "G_PosedL",
+      "group": "grip",
+      "field": "PosedL",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._PosedL",
+      "source": "SNA2_Raw_G_PosedL",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG PoseL",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG PoseL",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_PosedL_Packet"
+    },
+    {
+      "id": "G_Right",
+      "group": "grip",
+      "field": "Right",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._Right",
+      "source": "SNA2_Raw_G_Right",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG GrabR",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG GrabR",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_Right_Packet"
+    },
+    {
+      "id": "G_PosedR",
+      "group": "grip",
+      "field": "PosedR",
+      "hud_path": "BRI_HandHold/HUD",
+      "property": "material._PosedR",
+      "source": "SNA2_Raw_G_PosedR",
+      "min": 0,
+      "max": 1,
+      "states": [
+        {
+          "layer": "BHG PoseR",
+          "state": "Off",
+          "value": 0.0
+        },
+        {
+          "layer": "BHG PoseR",
+          "state": "On",
+          "value": 1.0
+        }
+      ],
+      "packet": "SNA2_G_PosedR_Packet"
+    },
+    {
+      "id": "G_V0",
+      "group": "grip",
+      "field": "V0",
+      "source": "BHG_L_XP",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V0_Packet"
+    },
+    {
+      "id": "G_V1",
+      "group": "grip",
+      "field": "V1",
+      "source": "BHG_L_XN",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V1_Packet"
+    },
+    {
+      "id": "G_V2",
+      "group": "grip",
+      "field": "V2",
+      "source": "BHG_L_ZP",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V2_Packet"
+    },
+    {
+      "id": "G_V3",
+      "group": "grip",
+      "field": "V3",
+      "source": "BHG_L_ZN",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V3_Packet"
+    },
+    {
+      "id": "G_V4",
+      "group": "grip",
+      "field": "V4",
+      "source": "BHG_L_Stretch",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V4_Packet"
+    },
+    {
+      "id": "G_V5",
+      "group": "grip",
+      "field": "V5",
+      "source": "BHG_R_XP",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V5_Packet"
+    },
+    {
+      "id": "G_V6",
+      "group": "grip",
+      "field": "V6",
+      "source": "BHG_R_XN",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V6_Packet"
+    },
+    {
+      "id": "G_V7",
+      "group": "grip",
+      "field": "V7",
+      "source": "BHG_R_ZP",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V7_Packet"
+    },
+    {
+      "id": "G_V8",
+      "group": "grip",
+      "field": "V8",
+      "source": "BHG_R_ZN",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V8_Packet"
+    },
+    {
+      "id": "G_V9",
+      "group": "grip",
+      "field": "V9",
+      "source": "BHG_R_Stretch",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_G_V9_Packet"
+    },
+    {
+      "id": "Mode",
+      "group": "meta",
+      "field": "Mode",
+      "source": "Briana/TransportMode",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_Mode_Packet"
+    },
+    {
+      "id": "Contract",
+      "group": "meta",
+      "field": "Contract",
+      "source": "Briana/Contract2",
+      "min": 0,
+      "max": 4,
+      "packet": "SNA2_Contract_Packet"
+    },
+    {
+      "id": "LeaseAlive",
+      "group": "meta",
+      "field": "LeaseAlive",
+      "source": "SNA2_LeaseAlive",
+      "min": 0,
+      "max": 1,
+      "packet": "SNA2_LeaseAlive_Packet"
+    },
+    {
+      "id": "Hide",
+      "group": "meta",
+      "field": "Hide",
+      "source": "Briana/HudHide",
+      "min": 0,
+      "max": 7,
+      "packet": "SNA2_Hide_Packet"
+    }
+  ],
+  "encoding": "value=(phase+0.1+0.8*normalized)/16; phase 0..15, sampled every 100ms; -1 invalid warmup",
+  "touch": "T0..T36 are exact animator states driving HUD, not guessed raw receiver thresholds",
+  "wing": "armed = W_Armed * (1-step(0.5,W_Grip)); mode=W_B0+2*W_B1",
+  "grip": "V0..4=left xp,xn,zp,zn,stretch; V5..9=right; shader quantizes each to 0..15, decoder must preserve old normalized semantics",
+  "control": {
+    "mode": "Briana/TransportMode",
+    "default": 0,
+    "saved": false,
+    "values": {
+      "0": "Visual / GFN",
+      "1": "OSC preferred / Steam"
+    },
+    "lease": "Briana/HudLease",
+    "hide": "Briana/HudHide",
+    "mask": {
+      "1": "touch",
+      "2": "grip",
+      "4": "wing"
+    },
+    "timeout_seconds": 1.5,
+    "contract": "Briana/Contract2",
+    "contract_value": 2
+  },
+  "spatial": {
+    "version": 1,
+    "channels": [
+      "Floor",
+      "Front",
+      "AheadFloor",
+      "FrontLeft",
+      "FrontRight",
+      "FrontLow",
+      "Ceiling"
+    ],
+    "ranges": [
+      50,
+      3,
+      4,
+      3,
+      3,
+      3,
+      6
+    ],
+    "panel": "separate; shader layout specification follows"
+  }
+}

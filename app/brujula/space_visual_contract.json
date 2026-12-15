@@ -1,0 +1,14 @@
+{
+ "name":"briana-space-visual/1",
+ "roi":[0.55,0.84,0.44,0.075],
+ "grid":[88,5],
+ "header_colors_rgb":[[0,255,255],[255,0,255],[255,255,0],[0,0,255],[0,255,0],[255,0,0],[255,0,255],[0,255,255]],
+ "header":"columns8..23=0xB731 LSB first,24..87=c%2",
+ "payload":"22bytes little-endian bits within bytes; first88bits=row1,next88=row2; row3/4 inverse ofrow1/2",
+ "bytes":{"0":"magic183","1":"version1","2":"7 valid channel bits","3":"mode bit0, leaseAlive bit1, hideMask bits2..4; reserved upper3bits0","4..17":"7 uint16 LE: phase in high4bits and normalized ratio uint12 low bits","18..19":"uint16 LE shader tick floor(time*100) mod65536; capture freshness only, NOT animator freshness","20..21":"uint16 LE CRC16-CCITT-FALSE bytes0..19,initFFFF,poly1021"},
+ "channels":["Floor","Front","AheadFloor","FrontLeft","FrontRight","FrontLow","Ceiling"],
+ "ranges":[50,3,4,3,3,3,6],
+ "freshness":"Track each channel phase, inherited spatial phase progression and observation times. Shader tick cannot renew frozen ray. Invalid bit means unknown; ratio4095 means unknown/no hit, never free-space guarantee. Full scale handling unchanged from existing spatial models.",
+ "hidden_only_when":"Mode1 AND leaseAlive AND hideMask7. Cabina must require valid fresh original spatial OSC before renewing full mask7; otherwise leave at least one group visible or stop lease.",
+ "pose":"Unmodified Pose2 always visible in both modes"
+}

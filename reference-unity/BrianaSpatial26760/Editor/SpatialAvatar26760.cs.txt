@@ -1,0 +1,130 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using VRC.Core;
+using VRC.SDK3.Avatars.Components;
+using VRC.SDK3.Avatars.ScriptableObjects;
+using VRC.SDKBase;
+using Newtonsoft.Json;
+using Object=UnityEngine.Object;
+
+public static class SpatialAvatar26760 {
+ const string W="Temp/SNA";
+ const string F="Assets/BrianaSpatial26760", Src="Assets/BrianaPose26704/BrianaPose.prefab", Dst=F+"/BrianaSpatial.prefab", Root="BRI_Spatial26760";
+ static string Hash(string p)=>BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p))).Replace("-","").ToLowerInvariant();
+ static void Need(bool ok,string m){if(!ok)throw new Exception(m);}
+ static void Save(string n,object v)=>File.WriteAllText(W+"/"+n+".json",JsonConvert.SerializeObject(v,Formatting.Indented));
+ public static void Create(){try{
+  Need(Application.dataPath.Replace("\\","/")=="PROJECT_ROOT/Assets","Wrong project");
+  Need(EditorUserBuildSettings.activeBuildTarget==BuildTarget.StandaloneWindows64,"PC only");
+  Need(!File.Exists(Dst),"Candidate already exists; no overwrite");
+  var source=AssetDatabase.LoadAssetAtPath<GameObject>(Src);Need(source,"Published source missing");
+  var hashes=AssetDatabase.GetDependencies(Src,true).Where(p=>p.StartsWith("Assets/")).SelectMany(p=>new[]{p,p+".meta"}).Where(File.Exists).Distinct().ToDictionary(p=>p,Hash);Save("spatial_source_hashes",hashes);
+  Directory.CreateDirectory(F);AssetDatabase.Refresh();
+  var g=PrefabUtility.LoadPrefabContents(Src);
+  try{
+   var d=g.GetComponent<VRCAvatarDescriptor>();Need(d,"Descriptor missing");
+   Need(g.GetComponent<PipelineManager>().blueprintId=="avtr_CONFIGURE","Wrong body");
+   var layers=d.baseAnimationLayers;int fx=Array.FindIndex(layers,l=>l.type==VRCAvatarDescriptor.AnimLayerType.FX);Need(fx>=0,"No FX");
+   var controllerPath=AssetDatabase.GetAssetPath(layers[fx].animatorController);Need(!string.IsNullOrEmpty(controllerPath),"No source FX");
+   Need(AssetDatabase.CopyAsset(controllerPath,F+"/SpatialFX.controller"),"FX copy failed");
+   var ctrl=AssetDatabase.LoadAssetAtPath<AnimatorController>(F+"/SpatialFX.controller");Need(ctrl,"FX not AnimatorController");
+   layers[fx].animatorController=ctrl;layers[fx].isDefault=false;d.baseAnimationLayers=layers;
+   var ep=Object.Instantiate(d.expressionParameters);AssetDatabase.CreateAsset(ep,F+"/SpatialParameters.asset");d.expressionParameters=ep;
+   var prs=ep.parameters.ToList();
+   Action<string,AnimatorControllerParameterType> add=(n,t)=>{Need(!ctrl.parameters.Any(p=>p.name==n),"Duplicate parameter "+n);ctrl.AddParameter(n,t);};
+   if(!ctrl.parameters.Any(p=>p.name=="IsLocal"))ctrl.AddParameter("IsLocal",AnimatorControllerParameterType.Bool);
+   var root=new GameObject(Root);root.transform.SetParent(g.transform,false);new GameObject("Clock").transform.SetParent(root.transform,false);
+   var clock=new AnimationClip{name="SpatialClock100ms"};clock.SetCurve(Root+"/Clock",typeof(Transform),"m_LocalPosition.x",AnimationCurve.Linear(0,0,.1f,0));AssetDatabase.CreateAsset(clock,F+"/Clock.anim");
+   var on=new AnimationClip{name="Local spatial sensors"};on.SetCurve(Root,typeof(GameObject),"m_IsActive",AnimationCurve.Constant(0,.1f,1));AssetDatabase.CreateAsset(on,F+"/On.anim");
+   var off=new AnimationClip{name="Remote spatial sensors off"};off.SetCurve(Root,typeof(GameObject),"m_IsActive",AnimationCurve.Constant(0,.1f,0));AssetDatabase.CreateAsset(off,F+"/Off.anim");
+   ctrl.AddLayer("Spatial local only");var local=ctrl.layers.Last();local.defaultWeight=1;var offState=local.stateMachine.AddState("Remote off");offState.motion=off;offState.writeDefaultValues=false;var onState=local.stateMachine.AddState("Local on");onState.motion=on;onState.writeDefaultValues=false;local.stateMachine.defaultState=offState;
+   var toOn=offState.AddTransition(onState);toOn.hasExitTime=false;toOn.duration=0;toOn.AddCondition(AnimatorConditionMode.If,0,"IsLocal");var toOff=onState.AddTransition(offState);toOff.hasExitTime=false;toOff.duration=0;toOff.AddCondition(AnimatorConditionMode.IfNot,0,"IsLocal");var ls=ctrl.layers;ls[ls.Length-1]=local;ctrl.layers=ls;
+   var specs=new[]{new {name="Floor",origin=new Vector3(0,.30f,0),direction=Vector3.down,range=50f},new {name="Front",origin=new Vector3(0,d.ViewPosition.y*.65f,.05f),direction=Vector3.forward,range=3f},new {name="AheadFloor",origin=new Vector3(0,d.ViewPosition.y*.65f,.05f),direction=new Vector3(0,-1,1).normalized,range=4f}};
+   foreach(var s in specs){
+    var origin=new GameObject(s.name);origin.transform.SetParent(root.transform,false);origin.transform.localPosition=s.origin;
+    var result=new GameObject(s.name+"Result");result.transform.SetParent(root.transform,false);
+    var ray=origin.AddComponent<VRCRaycast>();ray.RootTransform=origin.transform;ray.ResultTransform=result.transform;ray.RaycastDirection=s.direction;ray.Distance=s.range;ray.ApplyTransformScale=true;ray.RaycastCollisionMode=VRCRaycast.CollisionMode.HitWorlds;ray.BehaviorOnMiss=VRCRaycast.MissBehavior.SnapToEnd;ray.Parameter="SNA_Space_"+s.name;
+    foreach(var suffix in new[]{"_Hit","_Ratio","_Distance","_Packet"}){
+     var name=ray.Parameter+suffix;bool hit=suffix=="_Hit";add(name,hit?AnimatorControllerParameterType.Bool:AnimatorControllerParameterType.Float);
+     Need(!prs.Any(p=>p.name==name),"Expression conflict");prs.Add(new VRCExpressionParameters.Parameter{name=name,valueType=hit?VRCExpressionParameters.ValueType.Bool:VRCExpressionParameters.ValueType.Float,defaultValue=suffix=="_Packet"?-1:0,saved=false,networkSynced=false});
+    }
+    ctrl.AddLayer("Spatial packets "+s.name);var layer=ctrl.layers.Last();layer.defaultWeight=1;var sm=layer.stateMachine;var wait=sm.AddState("Warmup");wait.motion=clock;wait.speed=.2f;wait.writeDefaultValues=false;sm.defaultState=wait;
+    var reset=wait.AddStateMachineBehaviour<VRCAvatarParameterDriver>();reset.localOnly=true;reset.parameters.Add(new VRC_AvatarParameterDriver.Parameter{name=ray.Parameter+"_Packet",type=VRC_AvatarParameterDriver.ChangeType.Set,value=-1});
+    var states=new List<AnimatorState>();
+    for(int phase=0;phase<16;phase++){
+     var state=sm.AddState("Sample "+phase);state.motion=clock;state.writeDefaultValues=false;states.Add(state);
+     var driver=state.AddStateMachineBehaviour<VRCAvatarParameterDriver>();driver.localOnly=true;
+     driver.parameters.Add(new VRC_AvatarParameterDriver.Parameter{name=ray.Parameter+"_Packet",source=ray.Parameter+"_Ratio",type=VRC_AvatarParameterDriver.ChangeType.Copy,convertRange=true,sourceMin=0,sourceMax=1,destMin=(phase+.1f)/16f,destMax=(phase+.9f)/16f});
+    }
+    var begin=wait.AddTransition(states[0]);begin.hasExitTime=true;begin.exitTime=1;begin.duration=0;begin.AddCondition(AnimatorConditionMode.If,0,"IsLocal");
+    for(int i=0;i<16;i++){var tr=states[i].AddTransition(states[(i+1)%16]);tr.hasExitTime=true;tr.exitTime=1;tr.duration=0;tr.AddCondition(AnimatorConditionMode.If,0,"IsLocal");var stop=states[i].AddTransition(wait);stop.hasExitTime=false;stop.duration=0;stop.AddCondition(AnimatorConditionMode.IfNot,0,"IsLocal");}
+    ls=ctrl.layers;ls[ls.Length-1]=layer;ctrl.layers=ls;
+   }
+   // One sampling clock for all rays. Each packet is atomic independently;
+   // grouping by phase does not assert simultaneous physics updates.
+   var packetLayers=ctrl.layers.Where(l=>l.name.StartsWith("Spatial packets ")).ToArray();
+   var first=packetLayers[0];
+   foreach(var other in packetLayers.Skip(1))foreach(var state in other.stateMachine.states){
+    var target=first.stateMachine.states.First(x=>x.state.name==state.state.name).state;
+    var targetDriver=target.behaviours.OfType<VRCAvatarParameterDriver>().Single();
+    foreach(var driver in state.state.behaviours.OfType<VRCAvatarParameterDriver>())targetDriver.parameters.AddRange(driver.parameters);
+   }
+   first.name="Spatial packet sampling";
+   ctrl.layers=ctrl.layers.Where(l=>!l.name.StartsWith("Spatial packets ")).Concat(new[]{first}).ToArray();
+   ep.parameters=prs.ToArray();root.SetActive(false);EditorUtility.SetDirty(ep);EditorUtility.SetDirty(ctrl);PrefabUtility.SaveAsPrefabAsset(g,Dst);AssetDatabase.SaveAssets();
+   foreach(var kv in hashes)Need(Hash(kv.Key)==kv.Value,"Source modified "+kv.Key);
+   Save("spatial_candidate",new{success=true,source=Src,candidate=Dst,sourceNetworkBits=source.GetComponent<VRCAvatarDescriptor>().expressionParameters.CalcTotalCost(),candidateNetworkBits=ep.CalcTotalCost(),rays=specs.Select(s=>new{s.name,origin=new[]{s.origin.x,s.origin.y,s.origin.z},direction=new[]{s.direction.x,s.direction.y,s.direction.z},s.range}),rendererCount=g.GetComponentsInChildren<Renderer>(true).Length,sourceRendererCount=source.GetComponentsInChildren<Renderer>(true).Length,notes="Three world-collider rays, local-only. Packet transport is experimental and not yet verified in VRChat. No publication."});
+  }finally{PrefabUtility.UnloadPrefabContents(g);}
+  EditorApplication.Exit(0);
+ }catch(Exception e){Save("spatial_candidate_error",new{error=e.ToString()});Debug.LogException(e);EditorApplication.Exit(1);}}
+
+ public static void Audit(){try{Verify();EditorApplication.Exit(0);}catch(Exception e){Save("spatial_audit_error",new{error=e.ToString()});EditorApplication.Exit(1);}}
+ static void Verify(){
+  var a=AssetDatabase.LoadAssetAtPath<GameObject>(Src);var b=AssetDatabase.LoadAssetAtPath<GameObject>(Dst);Need(a&&b,"Missing body");
+  foreach(var kv in JsonConvert.DeserializeObject<Dictionary<string,string>>(File.ReadAllText(W+"/spatial_source_hashes.json")))Need(Hash(kv.Key)==kv.Value,"Source modified "+kv.Key);
+  var da=a.GetComponent<VRCAvatarDescriptor>();var db=b.GetComponent<VRCAvatarDescriptor>();
+  Need(a.GetComponentsInChildren<Renderer>(true).Length==b.GetComponentsInChildren<Renderer>(true).Length,"Renderer count changed");
+  Need(da.expressionParameters.CalcTotalCost()==db.expressionParameters.CalcTotalCost(),"Network cost changed");
+  Need(da.ViewPosition==db.ViewPosition&&da.VisemeSkinnedMesh.sharedMesh==db.VisemeSkinnedMesh.sharedMesh&&da.VisemeBlendShapes.SequenceEqual(db.VisemeBlendShapes),"Face changed");
+  Need(a.GetComponentsInChildren<Transform>(true).All(t=>t==a.transform||b.transform.Find(AnimationUtility.CalculateTransformPath(t,a.transform))),"Original hierarchy lost");
+  var allRays=b.GetComponentsInChildren<VRCRaycast>(true);
+  var originalRays=a.GetComponentsInChildren<VRCRaycast>(true);
+  var rays=allRays.Where(r=>r.Parameter!=null&&r.Parameter.StartsWith("SNA_Space_")).ToArray();Need(rays.Length==3&&allRays.Length==originalRays.Length+3,"Wrong added ray count");
+  foreach(var old in originalRays){
+   var path=AnimationUtility.CalculateTransformPath(old.transform,a.transform);
+   var kept=b.transform.Find(path).GetComponent<VRCRaycast>();
+   Need(kept&&kept.Parameter==old.Parameter&&kept.Distance==old.Distance&&kept.RaycastDirection==old.RaycastDirection&&kept.ApplyTransformScale==old.ApplyTransformScale&&kept.BehaviorOnMiss==old.BehaviorOnMiss&&kept.RaycastCollisionMode==old.RaycastCollisionMode&&kept.ApplyRotation==old.ApplyRotation&&kept.AlignmentAxis==old.AlignmentAxis,"Existing tail ray changed: "+path);
+   Need(AnimationUtility.CalculateTransformPath(kept.RootTransform,b.transform)==AnimationUtility.CalculateTransformPath(old.RootTransform,a.transform)&&AnimationUtility.CalculateTransformPath(kept.ResultTransform,b.transform)==AnimationUtility.CalculateTransformPath(old.ResultTransform,a.transform),"Existing tail ray link changed: "+path);
+  }
+  foreach(var r in rays)Need(r.BehaviorOnMiss==VRCRaycast.MissBehavior.SnapToEnd&&r.RaycastCollisionMode==VRCRaycast.CollisionMode.HitWorlds&&r.ResultTransform&&!r.RootTransform.IsChildOf(r.ResultTransform),"Unsafe ray configuration");
+  Save("spatial_verified",new{success=true,sourceHashes=true,face=true,networkBits=db.expressionParameters.CalcTotalCost(),questChanged=false,rays=rays.Select(r=>new{r.Parameter,r.Distance,origin=new[]{r.transform.localPosition.x,r.transform.localPosition.y,r.transform.localPosition.z},direction=new[]{r.RaycastDirection.x,r.RaycastDirection.y,r.RaycastDirection.z},r.ApplyTransformScale}),notes="Candidate only. OSC/native driver behavior requires VRChat test."});
+ }
+ public static async void BuildTest(){try{
+  Verify();Need(EditorUserBuildSettings.activeBuildTarget==BuildTarget.StandaloneWindows64,"PC only");
+  var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);var g=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Dst));
+  EditorSceneManager.SaveScene(scene,F+"/Test.unity");
+  var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+  // BuildAndTest is the SDK's local-only public API; it does not publish or
+  // require our publishing-session preflight. SDK validation remains intact.
+  var builder=await (System.Threading.Tasks.Task<VRC.SDK3A.Editor.IVRCSdkAvatarBuilderApi>)typeof(PoseAvatar26704).GetMethod("Builder",flags).Invoke(null,new object[]{g});
+  SessionState.SetBool("Spatial26760Build",true);
+  await builder.BuildAndTest(g);
+  Save("spatial_local_test_built",new{success=true,utc=DateTime.UtcNow,publication=false});SessionState.SetBool("Spatial26760Build",false);EditorApplication.Exit(0);
+ }catch(Exception e){SessionState.SetBool("Spatial26760Build",false);Save("spatial_test_error",new{error=e.ToString()});Debug.LogException(e);EditorApplication.Exit(1);}}
+ public class AuditBuilt:VRC.SDKBase.Editor.BuildPipeline.IVRCSDKPreprocessAvatarCallback {
+  public int callbackOrder=>int.MaxValue;
+  public bool OnPreprocessAvatar(GameObject g){if(!SessionState.GetBool("Spatial26760Build",false))return true;
+   var rays=g.GetComponentsInChildren<VRCRaycast>(true).Where(r=>r.Parameter!=null&&r.Parameter.Contains("SNA_Space_")).ToArray();var d=g.GetComponent<VRCAvatarDescriptor>();
+   var packet=d.expressionParameters.parameters.Where(p=>p.name.Contains("SNA_Space")&&p.name.EndsWith("_Packet")).ToArray();
+   bool ok=rays.Length==3&&packet.Length==3&&packet.All(p=>!p.networkSynced)&&rays.All(r=>r.ResultTransform&&r.RootTransform&&r.BehaviorOnMiss==VRCRaycast.MissBehavior.SnapToEnd);
+   Save("spatial_processed_audit",new{success=ok,rays=rays.Select(r=>new{r.Parameter,r.Distance,origin=AnimationUtility.CalculateTransformPath(r.RootTransform,g.transform),result=AnimationUtility.CalculateTransformPath(r.ResultTransform,g.transform)}),packets=packet.Select(p=>new{p.name,p.networkSynced}),networkBits=d.expressionParameters.CalcTotalCost()});
+   Need(ok,"Processed spatial contract failed");return true;
+  }
+ }
+}

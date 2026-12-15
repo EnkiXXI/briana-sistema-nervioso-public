@@ -1,0 +1,25 @@
+Shader "Briana/Dual26803/Wing" {
+ Properties {
+_OscHide("OSC hide mask",Float)=0
+_OscLease("OSC lease",Float)=0
+ _Grip("Grip mode",Float)=0  _Local("Local",Float)=0 _Armed("Armed",Float)=0 _Prepared("Prepared",Float)=0 _B0("Bit0",Float)=0 _B1("Bit1",Float)=0 _Grounded("Grounded",Float)=0 }
+ SubShader { Tags {"Queue"="Overlay+101" "RenderType"="Opaque"} Pass { Cull Off ZTest Always ZWrite Off
+ CGPROGRAM
+float _OscHide,_OscLease;
+
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+ float _Grip,_Local,_Armed,_Prepared,_B0,_B1,_Grounded,_VRChatCameraMode,_VRChatMirrorMode;
+ struct v2f{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
+ v2f vert(appdata_base v){v2f o;float2 s=float2(.30+.14*v.texcoord.x,.895+.045*v.texcoord.y);o.pos=float4(s.x*2-1,(1-s.y*2)*_ProjectionParams.x,.5,1);o.uv=v.texcoord.xy;return o;}
+ fixed4 frag(v2f i):SV_Target{
+ clip(_Local-.5);if(_OscLease>.5 && fmod(floor(_OscHide/4.0),2.0)>.5)discard;if(_VRChatCameraMode>0||_VRChatMirrorMode>0)discard;
+ int c=min(15,(int)(i.uv.x*16)),r=min(2,(int)(i.uv.y*3));float b=0;
+ if(r==0){if(c==0||c==6)return fixed4(0,1,0,1);if(c==1||c==7)return fixed4(1,0,0,1);if(c==2)return fixed4(0,0,1,1);if(c==3)return fixed4(1,1,0,1);if(c==4)return fixed4(1,0,1,1);if(c==5)return fixed4(0,1,1,1);
+ if(c==8)b=fmod(floor(_Time.y*4),2);else if(c==9)b=1-fmod(floor(_Time.y*4),2);else b=(c==10||c==12||c==13||c==15)?1:0;
+ }else{if(c==0)b=_Armed*(1-step(.5,_Grip));else if(c==1)b=_Prepared;else if(c==2)b=_B0;else if(c==3)b=_B1;else if(c==4)b=_Grounded;else b=fmod(c,2);b=step(.5,b);if(r==2)b=1-b;}
+ return fixed4(b,b,b,1);}
+ ENDCG
+ } }
+}

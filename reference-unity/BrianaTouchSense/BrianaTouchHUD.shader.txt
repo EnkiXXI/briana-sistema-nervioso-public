@@ -1,0 +1,68 @@
+Shader "Briana/TouchHUD"
+{
+ Properties
+ {
+  _Local("Local viewer",Float)=0
+  _Z0("Head",Float)=0
+  _Z1("Left shoulder",Float)=0
+  _Z2("Right shoulder",Float)=0
+  _Z3("Left back",Float)=0
+  _Z4("Right back",Float)=0
+  _Z5("Left hand",Float)=0
+  _Z6("Right hand",Float)=0
+  _Z7("Tail",Float)=0
+ }
+ SubShader
+ {
+  Tags { "Queue"="Overlay+100" "RenderType"="Opaque" "IgnoreProjector"="True" }
+  Pass
+  {
+   Cull Off ZTest Always ZWrite Off
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "UnityCG.cginc"
+   float _Local,_Z0,_Z1,_Z2,_Z3,_Z4,_Z5,_Z6,_Z7;
+   float _VRChatCameraMode,_VRChatMirrorMode;
+   struct appdata {float4 vertex:POSITION;float2 uv:TEXCOORD0;};
+   struct v2f {float4 vertex:SV_POSITION;float2 uv:TEXCOORD0;};
+   v2f vert(appdata v)
+   {
+    v2f o;
+    // UV y grows from top to bottom, matching captured BGR images.
+    float2 screen=float2(.025+.45*v.uv.x,.05+.10*v.uv.y);
+    o.vertex=float4(screen.x*2-1,(1-screen.y*2)*_ProjectionParams.x,.5,1);o.uv=v.uv;return o;
+   }
+   fixed4 frag(v2f i):SV_Target
+   {
+    clip(_Local-.5);
+    // Not intended for mirrors, handheld cameras or screenshots from other views.
+    if (_VRChatCameraMode>0 || _VRChatMirrorMode>0) discard;
+    int col=min(11,(int)(i.uv.x*12));int row=min(2,(int)(i.uv.y*3));
+    float b=0;
+    if(row==0)
+    {
+     if(col==0 || col==7)return fixed4(1,0,1,1);
+     if(col==1 || col==6)return fixed4(0,1,1,1);
+     if(col==2)return fixed4(1,1,0,1);
+     if(col==3)return fixed4(0,0,1,1);
+     if(col==4)return fixed4(0,1,0,1);
+     if(col==5)return fixed4(1,0,0,1);
+     b=fmod(floor(_Time.y*4),2);
+     if(col==9)b=1-b;
+     if(col==10)b=0;
+     if(col==11)b=1;
+    }
+    else
+    {
+     if(col==0)b=_Z0;else if(col==1)b=_Z1;else if(col==2)b=_Z2;else if(col==3)b=_Z3;
+     else if(col==4)b=_Z4;else if(col==5)b=_Z5;else if(col==6)b=_Z6;else if(col==7)b=_Z7;
+     else b=1-fmod(col,2);
+     b=step(.5,b);if(row==2)b=1-b;
+    }
+    return fixed4(b,b,b,1);
+   }
+   ENDCG
+  }
+ }
+}

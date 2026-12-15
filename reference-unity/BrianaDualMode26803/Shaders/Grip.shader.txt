@@ -1,0 +1,139 @@
+Shader "Briana/Dual26803/Grip" {
+ Properties {
+_OscHide("OSC hide mask",Float)=0
+_OscLease("OSC lease",Float)=0
+
+_Local("Local",Float)=0
+_Grid("Pose grid",Float)=1
+_Enabled("Enabled",Float)=0
+_Left("Left",Float)=0
+_Right("Right",Float)=0
+_PosedL("PosedL",Float)=0
+_PosedR("PosedR",Float)=0
+_Armed("Armed",Float)=0
+_Prepared("Prepared",Float)=0
+_Grounded("Grounded",Float)=0
+_V0("V0",Float)=0
+_V1("V1",Float)=0
+_V2("V2",Float)=0
+_V3("V3",Float)=0
+_V4("V4",Float)=0
+_V5("V5",Float)=0
+_V6("V6",Float)=0
+_V7("V7",Float)=0
+_V8("V8",Float)=0
+_V9("V9",Float)=0
+ }
+ SubShader { Tags {"Queue"="Overlay+102" "DisableBatching"="True" "RenderType"="Opaque"} Pass {Cull Off ZTest Always ZWrite Off
+ CGPROGRAM
+float _OscHide,_OscLease;
+
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+float _Local,_Enabled,_Left,_Right,_PosedL,_PosedR,_Armed,_Prepared,_Grounded,_V0,_V1,_V2,_V3,_V4,_V5,_V6,_V7,_V8,_V9,_VRChatCameraMode,_VRChatMirrorMode;
+struct v2f{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
+ v2f vert(appdata_base v){v2f o;float2 s=float2(.01+.43*v.texcoord.x,.945+.045*v.texcoord.y);o.pos=float4(s.x*2-1,(1-s.y*2)*_ProjectionParams.x,.5,1);o.uv=v.texcoord.xy;return o;}
+ fixed4 frag(v2f i):SV_Target{
+ clip(_Local-.5);if(_OscLease>.5 && fmod(floor(_OscHide/2.0),2.0)>.5)discard;if(_VRChatCameraMode>0||_VRChatMirrorMode>0)discard;
+ int c=min(47,(int)(i.uv.x*48)),r=min(2,(int)(i.uv.y*3));float b=0;
+ if(r==0){
+ if(c==0||c==7)return fixed4(0,1,1,1);if(c==1||c==6)return fixed4(1,1,0,1);
+ if(c==2)return fixed4(1,0,1,1);if(c==3)return fixed4(0,1,0,1);
+ if(c==4)return fixed4(0,0,1,1);if(c==5)return fixed4(1,0,0,1);
+ if(c==8)b=fmod(floor(_Time.y*4),2);else if(c==9)b=1-fmod(floor(_Time.y*4),2);
+ else if(c<16)b=(c==10||c==13||c==15)?1:0;else b=fmod(c,2);
+ }else{
+ if(c==0)b=_Enabled;else if(c==1)b=_Left;else if(c==2)b=_Right;
+ else if(c==3)b=_PosedL;else if(c==4)b=_PosedR;else if(c==5)b=_Armed;
+ else if(c==6)b=_Prepared;else if(c==7)b=_Grounded;
+ else{int k=(c-8)/4;int j=(c-8)%4;float value=0;
+if(k==0)value=_V0;
+else if(k==1)value=_V1;
+else if(k==2)value=_V2;
+else if(k==3)value=_V3;
+else if(k==4)value=_V4;
+else if(k==5)value=_V5;
+else if(k==6)value=_V6;
+else if(k==7)value=_V7;
+else if(k==8)value=_V8;
+else if(k==9)value=_V9;
+ float q=floor(saturate(value)*15+.5);b=fmod(floor(q/exp2(j)),2);}
+ b=step(.5,b);if(r==2)b=1-b;}
+ return fixed4(b,b,b,1);}
+ ENDCG
+ } Pass {
+ Cull Off ZTest Always ZWrite Off
+ CGPROGRAM
+ #pragma target 4.0
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+ float _Local,_Grid,_VRChatCameraMode,_VRChatMirrorMode;
+ struct v2f {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;nointerpolation uint4 d0:TEXCOORD1;nointerpolation uint d1:TEXCOORD2;};
+ uint yawCode(float3 f){float a=atan2(f.x,f.z)*57.295779513;if(a<0)a+=360;return (uint)floor(a*65536/360+.5)&65535;}
+ bool finite3(float3 v){return isfinite(v.x)&&isfinite(v.y)&&isfinite(v.z);}
+ v2f vert(appdata_base v){
+  v2f o;float2 s=float2(.55+.44*v.texcoord.x,.925+.065*v.texcoord.y);
+  o.pos=float4(s.x*2-1,(1-s.y*2)*_ProjectionParams.x,.5,1);o.uv=v.texcoord.xy;
+  // ---- Pose v1 fields and validity (unchanged semantics)
+  float cy=_WorldSpaceCameraPos.y,ry=unity_ObjectToWorld._m13;
+  float sc=length(float3(unity_ObjectToWorld._m01,unity_ObjectToWorld._m11,unity_ObjectToWorld._m21));
+  bool valid=isfinite(cy)&&isfinite(ry)&&isfinite(sc)&&abs(cy-unity_CameraToWorld._m13)<=.05;
+  valid=valid&&cy>=-83886.08&&cy<=83886.07&&ry>=-83886.08&&ry<=83886.07&&sc>=.03125&&sc<15.96875;
+  #if defined(UNITY_SINGLE_PASS_STEREO)||defined(UNITY_STEREO_INSTANCING_ENABLED)||defined(UNITY_STEREO_MULTIVIEW_ENABLED)
+  valid=false;   // per-eye matrices untested: never publish a stereo packet as valid
+  #endif
+  // ---- orientation validity
+  float3 f0=float3(unity_CameraToWorld._m02,unity_CameraToWorld._m12,unity_CameraToWorld._m22);
+  float3 u0=float3(unity_CameraToWorld._m01,unity_CameraToWorld._m11,unity_CameraToWorld._m21);
+  float3 t0=float3(unity_CameraToWorld._m03,unity_CameraToWorld._m13,unity_CameraToWorld._m23);
+  bool orient=valid&&finite3(f0)&&finite3(u0)&&finite3(t0)&&abs(length(f0)-1)<.01&&abs(length(u0)-1)<.01
+              &&abs(dot(f0,u0))<.01&&length(_WorldSpaceCameraPos-t0)<=.05;
+  float3 f=orient?normalize(f0):float3(0,0,1);float3 u=orient?normalize(u0):float3(0,1,0);
+  bool camYaw=orient&&length(f.xz)>.01;
+  float3 bo=float3(unity_ObjectToWorld._m02,unity_ObjectToWorld._m12,unity_ObjectToWorld._m22);
+  float lb=length(bo);
+  bool bodyYaw=valid&&finite3(bo)&&lb>1e-6&&length(bo.xz)>.01*lb;
+  float3 bf=bodyYaw?bo/lb:float3(0,0,1);
+  float pitch=asin(clamp(f.y,-1,1))*57.295779513;
+  float3 right=normalize(cross(float3(0,1,0),camYaw?f:float3(0,0,1)));float3 levelUp=cross(camYaw?f:float3(0,0,1),right);
+  float roll=atan2(-dot(u,right),dot(u,levelUp))*57.295779513;
+  uint flags=(camYaw?1u:0u)|(bodyYaw?2u:0u)|(camYaw?4u:0u)|(orient?8u:0u);
+  uint qc=(uint)clamp(floor(cy*100+.5)+8388608,0,16777215);
+  uint qr=(uint)clamp(floor(ry*100+.5)+8388608,0,16777215);
+  uint cyaw=camYaw?yawCode(f):0u,byaw=bodyYaw?yawCode(bf):0u;
+  uint b[18];
+  b[0]=valid?0x31u:0x30u;b[1]=qc&255;b[2]=(qc>>8)&255;b[3]=(qc>>16)&255;
+  b[4]=qr&255;b[5]=(qr>>8)&255;b[6]=(qr>>16)&255;
+  b[7]=orient?(uint)clamp(floor((pitch+90)*255/180+.5),0,255):0u;
+  b[8]=(uint)clamp(floor(sc*16+.5),0,255);b[9]=(uint)fmod(floor(_Time.y*10),256);b[10]=0xC9u;
+  b[11]=cyaw&255;b[12]=cyaw>>8;b[13]=byaw&255;b[14]=byaw>>8;
+  b[15]=camYaw?(uint)clamp(floor((roll+180)*255/360+.5),0,255):0u;
+  b[16]=valid?flags:0u;
+  if(!valid){[unroll]for(int z=7;z<16;z++)if(z!=8&&z!=9&&z!=10)b[z]=0u;}
+  uint crc=0;[unroll]for(int i=0;i<17;i++){crc^=b[i];[unroll]for(int j=0;j<8;j++)crc=((crc<<1)^((crc&128)?7:0))&255;}b[17]=crc;
+  o.d0=uint4(b[0]|(b[1]<<8)|(b[2]<<16)|(b[3]<<24),b[4]|(b[5]<<8)|(b[6]<<16)|(b[7]<<24),
+             b[8]|(b[9]<<8)|(b[10]<<16)|(b[11]<<24),b[12]|(b[13]<<8)|(b[14]<<16)|(b[15]<<24));
+  o.d1=b[16]|(b[17]<<8);return o;
+ }
+ fixed4 frag(v2f i):SV_Target{
+  clip(_Local-.5);
+  if(_VRChatCameraMode>0||_VRChatMirrorMode>0||unity_OrthoParams.w>0)discard;
+  bool g72=_Grid>.5;int C=g72?72:48,R=g72?5:7;
+  int c=min(C-1,(int)(i.uv.x*C)),r=min(R-1,(int)(i.uv.y*R));uint bit;
+  if(r==0){
+   if(c==0||c==7)return fixed4(0,1,1,1);if(c==1||c==6)return fixed4(1,1,0,1);
+   if(c==2)return fixed4(1,0,1,1);if(c==3)return fixed4(0,1,0,1);
+   if(c==4)return fixed4(0,0,1,1);if(c==5)return fixed4(1,0,0,1);
+   if(c<48){int k=c-8;bit=k<32?(0xE4A9235Du>>k)&1u:(0x71u>>(k-32))&1u;}
+   else bit=(uint)((c-48)&1);
+  }else{
+   int d=(r-1)>>1;int k=d*C+c;uint w=k<32?i.d0.x:(k<64?i.d0.y:(k<96?i.d0.z:(k<128?i.d0.w:i.d1)));
+   bit=(w>>(k&31))&1u;if(((r-1)&1)==1)bit=1u-bit;
+  }
+  return fixed4(bit,bit,bit,1);
+ }
+ ENDCG
+ }
+} }

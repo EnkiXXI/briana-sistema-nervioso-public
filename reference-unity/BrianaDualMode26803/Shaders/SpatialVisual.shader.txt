@@ -1,0 +1,29 @@
+Shader "Briana/Dual26803/SpatialVisual" {
+ Properties {
+ _Local("Local",Float)=0 _Mode("Mode",Float)=0 _OscHide("Mask",Float)=0 _OscLease("Lease",Float)=0
+ _S0("Floor",Float)=-1 _S1("Front",Float)=-1 _S2("AheadFloor",Float)=-1 _S3("FrontLeft",Float)=-1 _S4("FrontRight",Float)=-1 _S5("FrontLow",Float)=-1 _S6("Ceiling",Float)=-1
+ }
+ SubShader { Tags {"Queue"="Overlay+103" "RenderType"="Opaque" "DisableBatching"="True"} Pass {Cull Off ZTest Always ZWrite Off
+ CGPROGRAM
+ #pragma target 4.0
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+ float _Local,_Mode,_OscHide,_OscLease,_S0,_S1,_S2,_S3,_S4,_S5,_S6,_VRChatCameraMode,_VRChatMirrorMode;
+ struct v2f {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;nointerpolation uint4 a:TEXCOORD1;nointerpolation uint2 b:TEXCOORD2;};
+ uint byteAt(uint4 a,uint2 b,uint n){uint w=n/4,shift=(n%4)*8;uint q=w==0?a.x:w==1?a.y:w==2?a.z:w==3?a.w:w==4?b.x:b.y;return(q>>shift)&255u;}
+ void setByte(inout uint4 a,inout uint2 b,uint n,uint value){uint sh=(n%4)*8;value=(value&255u)<<sh;if(n<4)a.x|=value;else if(n<8)a.y|=value;else if(n<12)a.z|=value;else if(n<16)a.w|=value;else if(n<20)b.x|=value;else b.y|=value;}
+ v2f vert(appdata_base v){v2f o;float2 s=float2(.55+.44*v.texcoord.x,.84+.075*v.texcoord.y);o.pos=float4(s.x*2-1,(1-s.y*2)*_ProjectionParams.x,.5,1);o.uv=v.texcoord.xy;o.a=0;o.b=0;
+ setByte(o.a,o.b,0,183u);setByte(o.a,o.b,1,1u);uint mask=0;
+ for(uint k=0;k<7;k++){float p=k==0?_S0:k==1?_S1:k==2?_S2:k==3?_S3:k==4?_S4:k==5?_S5:_S6;float q=p*16,ph=floor(q),f=q-ph;bool ok=isfinite(p)&&p>=0&&p<1&&f>=.099998&&f<=.900002;uint word=0;if(ok){mask|=1u<<k;uint r=(uint)floor(saturate((f-.1)/.8)*4095+.5);word=((uint)ph<<12)|r;}setByte(o.a,o.b,4+2*k,word&255u);setByte(o.a,o.b,5+2*k,word>>8);}
+ setByte(o.a,o.b,2,mask);uint state=(_Mode>.5?1u:0u)|(_OscLease>.5?2u:0u)|(((uint)round(clamp(_OscHide,0,7)))<<2);setByte(o.a,o.b,3,state);
+ uint tick=(uint)floor(_Time.y*100)&65535u;setByte(o.a,o.b,18,tick&255u);setByte(o.a,o.b,19,tick>>8);
+ uint crc=65535u;for(uint j=0;j<20;j++){crc^=byteAt(o.a,o.b,j)<<8;for(uint k=0;k<8;k++)crc=((crc<<1)^((crc&32768u)!=0?4129u:0u))&65535u;}setByte(o.a,o.b,20,crc&255u);setByte(o.a,o.b,21,crc>>8);return o;}
+ fixed4 frag(v2f i):SV_Target{clip(_Local-.5);if(_VRChatCameraMode>0||_VRChatMirrorMode>0)discard;if(_Mode>.5&&_OscLease>.5&&_OscHide>6.5)discard;
+ int c=min(87,(int)(i.uv.x*88)),r=min(4,(int)(i.uv.y*5));float value=0;
+ if(r==0){if(c==0||c==7)return fixed4(0,1,1,1);if(c==1||c==6)return fixed4(1,0,1,1);if(c==2)return fixed4(1,1,0,1);if(c==3)return fixed4(0,0,1,1);if(c==4)return fixed4(0,1,0,1);if(c==5)return fixed4(1,0,0,1);if(c<24)value=(0xB731u>>(c-8))&1u;else value=c%2;}
+ else{int rr=r<=2?r-1:r-3;uint bit=(uint)(rr*88+c);value=(byteAt(i.a,i.b,bit/8)>>(bit%8))&1u;if(r>=3)value=1-value;}
+ return fixed4(value,value,value,1);}
+ ENDCG
+ } }
+}

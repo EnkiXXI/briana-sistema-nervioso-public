@@ -1,0 +1,151 @@
+// Editor-only authoring. Uploaded avatar contains Contacts, Animator and a shader; no runtime scripts.
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using nadena.dev.modular_avatar.core;
+
+public static class BrianaTouchInstaller
+{
+ const string BasePrefab="Assets/BrianaCompanion/Generated/Run_20260912_145953/Briana for the Companion Space.prefab";
+ const string Out="Assets/BrianaTouchSense/Generated";
+ static readonly string[] Zones={"head","shoulder_left","shoulder_right","back_left","back_right","hand_left","hand_right","tail"};
+ static readonly List<string> Report=new List<string>();
+ static void Require(bool condition,string message){if(!condition)throw new Exception(message);}
+ static Type FindType(string name){return AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(name)).FirstOrDefault(t=>t!=null);}
+ static SerializedProperty Prop(SerializedObject obj,string name){var p=obj.FindProperty(name);Require(p!=null,"SDK property missing: "+name);return p;}
+ static void Enum(SerializedObject obj,string name,string value)
+ {var p=Prop(obj,name);int i=Array.IndexOf(p.enumNames,value);Require(i>=0,"SDK enum missing "+name+"="+value);p.enumValueIndex=i;}
+
+ [MenuItem("Briana/Tacto virtual/Crear candidata aislada")]
+ public static void Build()
+ {
+  Report.Clear();Directory.CreateDirectory(Out);AssetDatabase.Refresh();
+  // Do not overwrite a reviewed candidate or disturb an open, unsaved scene.
+  Require(!File.Exists(Out+"/BrianaTouchCandidate.prefab"),"Candidate already exists; inspect it instead of regenerating over it.");
+  if(!Application.isBatchMode)Require(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo(),"Scene save cancelled");
+  var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  var src=AssetDatabase.LoadAssetAtPath<GameObject>(BasePrefab);Require(src!=null,"Canonical prefab not found");
+  var avatar=(GameObject)PrefabUtility.InstantiatePrefab(src,scene);
+  PrefabUtility.UnpackPrefabInstance(avatar,PrefabUnpackMode.Completely,InteractionMode.AutomatedAction);
+  avatar.name="Briana Touch Candidate (UNPUBLISHED)";
+  const string expectedId="avtr_CONFIGURE";
+  var pipeline=avatar.GetComponent<VRC.Core.PipelineManager>();Require(pipeline!=null,"Pipeline missing");
+  Require(File.ReadAllText("Assets/BrianaCompanion/Generated/Run_20260912_145953/Briana Companion Space PC.unity").Contains("blueprintId: "+expectedId),"Original scene ID not corroborated");
+  Require(string.IsNullOrEmpty(pipeline.blueprintId)||pipeline.blueprintId==expectedId,"Unexpected prefab ID");
+  pipeline.blueprintId=expectedId;
+  var animator=avatar.GetComponent<Animator>();Require(animator!=null && animator.isHuman,"Humanoid animator required");
+  var kit=new GameObject("BrianaTouchSense");kit.transform.SetParent(avatar.transform,false);
+  var material=new Material(Shader.Find("Briana/TouchHUD"));Require(material.shader!=null,"HUD shader not found");
+  AssetDatabase.CreateAsset(material,Out+"/TouchHUD.mat");
+  var mesh=new Mesh();mesh.name="TouchHUDQuad";
+  mesh.vertices=new[]{new Vector3(-1,-1),new Vector3(1,-1),new Vector3(1,1),new Vector3(-1,1)};
+  mesh.uv=new[]{new Vector2(0,1),new Vector2(1,1),new Vector2(1,0),new Vector2(0,0)};
+  mesh.triangles=new[]{0,1,2,0,2,3};mesh.bounds=new Bounds(new Vector3(0,1,0),new Vector3(2,2,2));
+  AssetDatabase.CreateAsset(mesh,Out+"/TouchHUDMesh.asset");
+  var hud=new GameObject("HUD",typeof(MeshFilter),typeof(MeshRenderer));hud.transform.SetParent(kit.transform,false);
+  hud.GetComponent<MeshFilter>().sharedMesh=mesh;var renderer=hud.GetComponent<MeshRenderer>();renderer.sharedMaterial=material;
+  renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
+  var controller=AnimatorController.CreateAnimatorControllerAtPath(Out+"/TouchFX.controller");
+  controller.RemoveLayer(0);controller.AddParameter("IsLocal",AnimatorControllerParameterType.Bool);
+  Layer(controller,"Local only","IsLocal","_Local");
+  var chest=animator.GetBoneTransform(HumanBodyBones.Chest)??animator.GetBoneTransform(HumanBodyBones.Spine);
+  var tail=avatar.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="DragonTail_06");
+  var bones=new[]{animator.GetBoneTransform(HumanBodyBones.Head),animator.GetBoneTransform(HumanBodyBones.LeftUpperArm),
+   animator.GetBoneTransform(HumanBodyBones.RightUpperArm),chest,chest,
+   animator.GetBoneTransform(HumanBodyBones.LeftHand),animator.GetBoneTransform(HumanBodyBones.RightHand),tail};
+  var offsets=new[]{new Vector3(0,.08f,0),new Vector3(0,.035f,0),new Vector3(0,.035f,0),
+   new Vector3(-.075f,.02f,-.075f),new Vector3(.075f,.02f,-.075f),Vector3.zero,Vector3.zero,Vector3.zero};
+  var radii=new[]{.105f,.075f,.075f,.08f,.08f,.065f,.065f,.075f};
+  var receiverType=FindType("VRC.SDK3.Dynamics.Contact.Components.VRCContactReceiver");Require(receiverType!=null,"Contact SDK missing");
+  for(int i=0;i<Zones.Length;i++)
+  {
+   Require(bones[i]!=null,"Missing bone for "+Zones[i]);
+   var param="BTS_"+Zones[i];controller.AddParameter(param,AnimatorControllerParameterType.Bool);
+   Layer(controller,Zones[i],param,"_Z"+i);
+   var go=new GameObject("BTS_Receiver_"+Zones[i]);go.transform.SetParent(bones[i],false);
+   go.transform.position=bones[i].position+avatar.transform.TransformDirection(offsets[i]);
+   float scale=Mathf.Max(Mathf.Abs(go.transform.lossyScale.x),Mathf.Abs(go.transform.lossyScale.y),Mathf.Abs(go.transform.lossyScale.z));
+   var receiver=go.AddComponent(receiverType);var so=new SerializedObject(receiver);
+   Enum(so,"shapeType","Sphere");Enum(so,"receiverType","Constant");
+   Prop(so,"radius").floatValue=radii[i]/Mathf.Max(.01f,scale);
+   Prop(so,"allowSelf").boolValue=false;Prop(so,"allowOthers").boolValue=true;Prop(so,"localOnly").boolValue=true;
+   Prop(so,"parameter").stringValue=param;
+   var tags=Prop(so,"collisionTags");tags.arraySize=2;tags.GetArrayElementAtIndex(0).stringValue="Hand";tags.GetArrayElementAtIndex(1).stringValue="Finger";
+   so.ApplyModifiedPropertiesWithoutUndo();
+   Report.Add(Zones[i]+" | "+AnimationUtility.CalculateTransformPath(go.transform,avatar.transform)+" | radius m="+radii[i]+" | needs in-game calibration");
+  }
+  var merge=kit.AddComponent<ModularAvatarMergeAnimator>();merge.animator=controller;
+  merge.pathMode=MergeAnimatorPathMode.Relative;merge.matchAvatarWriteDefaults=false;merge.deleteAttachedAnimator=false;
+  EditorUtility.SetDirty(avatar);AssetDatabase.SaveAssets();
+  PrefabUtility.SaveAsPrefabAsset(avatar,Out+"/BrianaTouchCandidate.prefab");
+  EditorSceneManager.SaveScene(scene,Out+"/BrianaTouchCandidate.unity");
+  Report.Add("Base prefab preserved. Pipeline ID preserved. NO build/upload performed.");
+  Report.Add("8 Constant receivers: self=false, others=true, localOnly=true. 9 FX layers. No synchronized expression budget used.");
+  Report.Add("Experimental HUD: IsLocal-gated and hidden in VRChat mirrors/cameras; requires runtime GFN first-person verification.");
+  Report.Add("Visual signal is not authenticated. It has no toucher identity, force, or intention. Cloned avatar remains UNPUBLISHED.");
+  File.WriteAllLines(Out+"/INSTALL_REPORT.txt",Report);
+  TestShader(material,mesh);
+  Debug.Log("BRIANA_TOUCH_CANDIDATE_CREATED "+Out);
+ }
+
+ static void Layer(AnimatorController controller,string label,string param,string property)
+ {
+  controller.AddLayer(label);var layers=controller.layers;var layer=layers[layers.Length-1];layer.defaultWeight=1;controller.layers=layers;
+  var off=layer.stateMachine.AddState("Off");var on=layer.stateMachine.AddState("On");
+  off.writeDefaultValues=false;on.writeDefaultValues=false;layer.stateMachine.defaultState=off;
+  off.motion=Clip(label+"_off",property,0);on.motion=Clip(label+"_on",property,1);
+  var a=off.AddTransition(on);a.hasExitTime=false;a.duration=0;a.AddCondition(AnimatorConditionMode.If,0,param);
+  var b=on.AddTransition(off);b.hasExitTime=false;b.duration=0;b.AddCondition(AnimatorConditionMode.IfNot,0,param);
+ }
+ static AnimationClip Clip(string name,string property,float value)
+ {
+  var c=new AnimationClip();c.name=name;c.SetCurve("HUD",typeof(MeshRenderer),"material."+property,AnimationCurve.Constant(0,1,value));
+  AssetDatabase.CreateAsset(c,Out+"/"+name+".anim");return c;
+ }
+ static void TestShader(Material original,Mesh mesh)
+ {
+  Require(!ShaderUtil.ShaderHasError(original.shader),"HUD shader compilation failed");
+  var mat=new Material(original);mat.SetFloat("_Local",1);mat.SetFloat("_Z3",1);
+  var rt=new RenderTexture(960,540,24);rt.Create();var previous=RenderTexture.active;
+  var quad=new GameObject("TouchShaderTest",typeof(MeshFilter),typeof(MeshRenderer));quad.layer=31;
+  quad.GetComponent<MeshFilter>().sharedMesh=mesh;quad.GetComponent<MeshRenderer>().sharedMaterial=mat;
+  var cameraObject=new GameObject("TouchShaderTestCamera",typeof(Camera));var camera=cameraObject.GetComponent<Camera>();
+  camera.enabled=false;camera.cullingMask=1<<31;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
+  camera.transform.position=new Vector3(0,0,-2);camera.targetTexture=rt;camera.Render();RenderTexture.active=rt;
+  var tex=new Texture2D(960,540,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,960,540),0,0);tex.Apply();
+  File.WriteAllBytes(Out+"/HUD_SHADER_TEST.png",tex.EncodeToPNG());
+  RenderTexture.active=previous;camera.targetTexture=null;rt.Release();UnityEngine.Object.DestroyImmediate(rt);UnityEngine.Object.DestroyImmediate(tex);UnityEngine.Object.DestroyImmediate(mat);
+  UnityEngine.Object.DestroyImmediate(quad);UnityEngine.Object.DestroyImmediate(cameraObject);
+ }
+
+ public static void VerifyBatch()
+ {
+  try
+  {
+   TestShader(AssetDatabase.LoadAssetAtPath<Material>(Out+"/TouchHUD.mat"),AssetDatabase.LoadAssetAtPath<Mesh>(Out+"/TouchHUDMesh.asset"));
+   var candidate=AssetDatabase.LoadAssetAtPath<GameObject>(Out+"/BrianaTouchCandidate.prefab");Require(candidate!=null,"Candidate missing");
+   var baked=nadena.dev.ndmf.AvatarProcessor.ManualProcessAvatar(candidate);
+   var descriptor=baked.GetComponent<VRC.SDK3.Avatars.Components.VRCAvatarDescriptor>();
+   var fx=descriptor.baseAnimationLayers.First(l=>l.type==VRC.SDK3.Avatars.Components.VRCAvatarDescriptor.AnimLayerType.FX).animatorController as AnimatorController;
+   Require(fx!=null,"Merged FX controller missing");
+   var parameters=fx.parameters.Select(p=>p.name).ToArray();
+   foreach(var zone in Zones)Require(parameters.Contains("BTS_"+zone),"Merged contact parameter missing: "+zone);
+   var receivers=baked.GetComponentsInChildren<Component>(true).Where(c=>c!=null && c.GetType().Name=="VRCContactReceiver").ToArray();
+   Require(receivers.Count(c=>c.name.StartsWith("BTS_Receiver_"))==8,"Merged receiver count mismatch");
+   File.WriteAllText(Out+"/MERGE_VERIFIED.txt","NDMF processing completed; all eight contact parameters and receivers retained in baked clone. Not an SDK upload or GFN runtime test.");
+   UnityEngine.Object.DestroyImmediate(baked);EditorApplication.Exit(0);
+  }
+  catch(Exception e){Debug.LogException(e);File.WriteAllText(Out+"/VERIFY_ERROR.txt",e.ToString());EditorApplication.Exit(1);}
+ }
+
+ public static void BuildBatch()
+ {
+  try {Build();EditorApplication.Exit(0);}
+  catch(Exception e){Debug.LogException(e);Directory.CreateDirectory(Out);File.WriteAllText(Out+"/BUILD_ERROR.txt",e.ToString());EditorApplication.Exit(1);}
+ }
+}

@@ -1,0 +1,98 @@
+Shader "Briana/GripPose26704" {
+ Properties {
+_Local("Local",Float)=0
+_Enabled("Enabled",Float)=0
+_Left("Left",Float)=0
+_Right("Right",Float)=0
+_PosedL("PosedL",Float)=0
+_PosedR("PosedR",Float)=0
+_Armed("Armed",Float)=0
+_Prepared("Prepared",Float)=0
+_Grounded("Grounded",Float)=0
+_V0("V0",Float)=0
+_V1("V1",Float)=0
+_V2("V2",Float)=0
+_V3("V3",Float)=0
+_V4("V4",Float)=0
+_V5("V5",Float)=0
+_V6("V6",Float)=0
+_V7("V7",Float)=0
+_V8("V8",Float)=0
+_V9("V9",Float)=0
+ }
+ SubShader { Tags {"Queue"="Overlay+102" "DisableBatching"="True" "RenderType"="Opaque"} Pass {Cull Off ZTest Always ZWrite Off
+ CGPROGRAM
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+float _Local,_Enabled,_Left,_Right,_PosedL,_PosedR,_Armed,_Prepared,_Grounded,_V0,_V1,_V2,_V3,_V4,_V5,_V6,_V7,_V8,_V9,_VRChatCameraMode,_VRChatMirrorMode;
+struct v2f{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
+ v2f vert(appdata_base v){v2f o;float2 s=float2(.01+.43*v.texcoord.x,.945+.045*v.texcoord.y);o.pos=float4(s.x*2-1,(1-s.y*2)*_ProjectionParams.x,.5,1);o.uv=v.texcoord.xy;return o;}
+ fixed4 frag(v2f i):SV_Target{
+ clip(_Local-.5);if(_VRChatCameraMode>0||_VRChatMirrorMode>0)discard;
+ int c=min(47,(int)(i.uv.x*48)),r=min(2,(int)(i.uv.y*3));float b=0;
+ if(r==0){
+ if(c==0||c==7)return fixed4(0,1,1,1);if(c==1||c==6)return fixed4(1,1,0,1);
+ if(c==2)return fixed4(1,0,1,1);if(c==3)return fixed4(0,1,0,1);
+ if(c==4)return fixed4(0,0,1,1);if(c==5)return fixed4(1,0,0,1);
+ if(c==8)b=fmod(floor(_Time.y*4),2);else if(c==9)b=1-fmod(floor(_Time.y*4),2);
+ else if(c<16)b=(c==10||c==13||c==15)?1:0;else b=fmod(c,2);
+ }else{
+ if(c==0)b=_Enabled;else if(c==1)b=_Left;else if(c==2)b=_Right;
+ else if(c==3)b=_PosedL;else if(c==4)b=_PosedR;else if(c==5)b=_Armed;
+ else if(c==6)b=_Prepared;else if(c==7)b=_Grounded;
+ else{int k=(c-8)/4;int j=(c-8)%4;float value=0;
+if(k==0)value=_V0;
+else if(k==1)value=_V1;
+else if(k==2)value=_V2;
+else if(k==3)value=_V3;
+else if(k==4)value=_V4;
+else if(k==5)value=_V5;
+else if(k==6)value=_V6;
+else if(k==7)value=_V7;
+else if(k==8)value=_V8;
+else if(k==9)value=_V9;
+ float q=floor(saturate(value)*15+.5);b=fmod(floor(q/exp2(j)),2);}
+ b=step(.5,b);if(r==2)b=1-b;}
+ return fixed4(b,b,b,1);}
+ ENDCG
+ } Pass {
+ Cull Off ZTest Always ZWrite Off
+ CGPROGRAM
+ #pragma target 4.0
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+ float _Local,_VRChatCameraMode,_VRChatMirrorMode;
+ struct v2f {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;nointerpolation uint3 data:TEXCOORD1;};
+ v2f vert(appdata_base v) {
+  v2f o;float2 s=float2(.55+.44*v.texcoord.x,.925+.065*v.texcoord.y);
+  o.pos=float4(s.x*2-1,(1-s.y*2)*_ProjectionParams.x,.5,1);o.uv=v.texcoord.xy;
+  float cy=_WorldSpaceCameraPos.y,ry=unity_ObjectToWorld._m13;
+  float sc=length(float3(unity_ObjectToWorld._m01,unity_ObjectToWorld._m11,unity_ObjectToWorld._m21));
+  float pitch=asin(clamp(unity_CameraToWorld._m12,-1,1))*57.295779513;
+  bool valid=isfinite(cy)&&isfinite(ry)&&isfinite(sc)&&abs(cy-unity_CameraToWorld._m13)<=.05;
+  valid=valid && cy>=-83886.08 && cy<=83886.07 && ry>=-83886.08 && ry<=83886.07 && sc>=.03125 && sc<15.96875;
+  uint qc=(uint)clamp(floor(cy*100+.5)+8388608,0,16777215);
+  uint qr=(uint)clamp(floor(ry*100+.5)+8388608,0,16777215);
+  uint b[12];b[0]=valid?17:16;b[1]=qc&255;b[2]=(qc>>8)&255;b[3]=(qc>>16)&255;
+  b[4]=qr&255;b[5]=(qr>>8)&255;b[6]=(qr>>16)&255;
+  b[7]=(uint)floor((pitch+90)*255/180+.5);b[8]=(uint)clamp(floor(sc*16+.5),0,255);
+  b[9]=(uint)fmod(floor(_Time.y*10),256);b[10]=167;
+  uint crc=0;[unroll]for(int i=0;i<11;i++){crc^=b[i];[unroll]for(int j=0;j<8;j++)crc=((crc<<1)^((crc&128)?7:0))&255;}b[11]=crc;
+  o.data=uint3(b[0]|(b[1]<<8)|(b[2]<<16)|(b[3]<<24),b[4]|(b[5]<<8)|(b[6]<<16)|(b[7]<<24),b[8]|(b[9]<<8)|(b[10]<<16)|(b[11]<<24));return o;
+ }
+ fixed4 frag(v2f i):SV_Target {
+  clip(_Local-.5);if(_VRChatCameraMode>0||_VRChatMirrorMode>0)discard;
+  int c=min(47,(int)(i.uv.x*48)),r=min(4,(int)(i.uv.y*5));uint bit;
+  if(r==0){
+   if(c==0||c==7)return fixed4(0,1,1,1);if(c==1||c==6)return fixed4(1,1,0,1);
+   if(c==2)return fixed4(1,0,1,1);if(c==3)return fixed4(0,1,0,1);
+   if(c==4)return fixed4(0,0,1,1);if(c==5)return fixed4(1,0,0,1);
+   int k=c-8;bit=k<32?(0x67D18E23u>>k)&1u:(0x5Au>>(k-32))&1u;
+  }else{int k=(r>=3?48:0)+c;uint word=k<32?i.data.x:(k<64?i.data.y:i.data.z);bit=(word>>(k%32))&1u;if(r==2||r==4)bit=1u-bit;}
+  return fixed4(bit,bit,bit,1);
+ }
+ ENDCG
+ }
+} }

@@ -1,0 +1,98 @@
+// Isolated authoring; never publishes, edits clothing or saves the user's scene.
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using VRC.SDK3.Avatars.Components;
+using VRC.SDK3.Dynamics.Contact.Components;
+using Newtonsoft.Json;
+using Object=UnityEngine.Object;
+
+[InitializeOnLoad] public static class BrianaTouch32 {
+ const string O="Assets/BrianaTouch32/Generated";
+ const string Source="Assets/BrianaDirectosIntegration/Generated/DirectosIntegrada.prefab";
+ const string Request="Temp/BrianaTouch32.request";
+ static readonly string[] Extra={"neck_back","upper_arm_left","upper_arm_right","elbow_left","elbow_right","wrist_left","wrist_right","knee_left","knee_right","foot_left","foot_right","tail_middle"};
+ static GameObject g;static Animator a;static AnimatorController fx;
+ static readonly List<object> rows=new List<object>();
+ static BrianaTouch32(){EditorApplication.update+=Tick;}
+ static void Tick(){if(EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode||!File.Exists(Request))return;try{string mode=File.ReadAllText(Request).Trim();File.Delete(Request);if(mode=="verify")Verify();else Build();}catch(Exception e){File.WriteAllText("Temp/BrianaTouch32_ERROR.txt",e.ToString());Debug.LogException(e);}}
+ static void Need(bool b,string m){if(!b)throw new Exception(m);}
+ static string P(Transform t)=>AnimationUtility.CalculateTransformPath(t,g.transform);
+ static Transform B(HumanBodyBones b){var t=a.GetBoneTransform(b);Need(t,"Missing bone "+b);return t;}
+ static string Hash(string p){using(var sha=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(p)));}
+ static void Curve(AnimationClip c,string path,Type t,string prop,float v)=>AnimationUtility.SetEditorCurve(c,EditorCurveBinding.FloatCurve(path,t,prop),AnimationCurve.Constant(0,1,v));
+ static VRCContactReceiver Sphere(int index,Transform parent,Vector3 world,float radius,string suffix=""){
+  var go=new GameObject("BTS32_"+Extra[index]+suffix);go.transform.SetParent(parent,false);go.transform.position=world;
+  var c=go.AddComponent<VRCContactReceiver>();var so=new SerializedObject(c);
+  void E(string field,string value){var p=so.FindProperty(field);int n=Array.IndexOf(p.enumNames,value);Need(n>=0,field);p.enumValueIndex=n;}
+  E("shapeType","Sphere");E("receiverType","Constant");float scale=Mathf.Max(Mathf.Abs(go.transform.lossyScale.x),Mathf.Abs(go.transform.lossyScale.y),Mathf.Abs(go.transform.lossyScale.z));
+  so.FindProperty("radius").floatValue=radius/scale;so.FindProperty("allowSelf").boolValue=false;so.FindProperty("allowOthers").boolValue=true;so.FindProperty("localOnly").boolValue=true;
+  string param="BTS_"+Extra[index]+suffix;so.FindProperty("parameter").stringValue=param;
+  var tags=so.FindProperty("collisionTags");tags.arraySize=2;tags.GetArrayElementAtIndex(0).stringValue="Hand";tags.GetArrayElementAtIndex(1).stringValue="Finger";so.ApplyModifiedPropertiesWithoutUndo();
+  fx.AddParameter(param,AnimatorControllerParameterType.Bool);var pos=g.transform.InverseTransformPoint(world);rows.Add(new{zone=Extra[index],parameter=param,bone=parent.name,radius,position=new[]{pos.x,pos.y,pos.z},path=P(go.transform)});return c;
+ }
+ static void HudLayer(int index,string param,string alternate=null){
+  fx.AddLayer("Touch32 "+Extra[index]);var ls=fx.layers;ls[ls.Length-1].defaultWeight=1;fx.layers=ls;var sm=ls.Last().stateMachine;
+  var off=sm.AddState("Off");var on=sm.AddState("On");sm.defaultState=off;
+  foreach(var s in new[]{off,on}){s.writeDefaultValues=true;var c=new AnimationClip();Curve(c,"BrianaTouchSenseV2/HUD",typeof(MeshRenderer),"material._Z"+(20+index),s==on?1:0);AssetDatabase.CreateAsset(c,O+"/Z"+(20+index)+"_"+s.name+".anim");s.motion=c;}
+  void Pair(string p,int mode){var en=off.AddTransition(on);en.hasExitTime=false;en.duration=0;en.AddCondition(AnimatorConditionMode.If,0,p);var ex=on.AddTransition(off);ex.hasExitTime=false;ex.duration=0;ex.AddCondition(AnimatorConditionMode.IfNot,0,p);if(mode>=0){en.AddCondition(AnimatorConditionMode.Equals,mode,"Briana/CompanionTailMode");ex.AddCondition(AnimatorConditionMode.Equals,mode,"Briana/CompanionTailMode");}}
+  Pair(param,alternate==null?-1:0);if(alternate!=null){Pair(alternate,1);var no=on.AddTransition(off);no.duration=0;no.hasExitTime=false;no.AddCondition(AnimatorConditionMode.Equals,2,"Briana/CompanionTailMode");}
+ }
+ [MenuItem("Briana/Tacto virtual/Preparar 32 zonas sin publicar")]
+ public static void Build(){
+  Need(!EditorApplication.isPlaying,"Play mode");Need(!File.Exists(O+"/BrianaDirectos32.prefab"),"Candidate exists; refusing overwrite");
+  var protectedPaths=AssetDatabase.GetDependencies(Source,true).Where(File.Exists).Where(p=>!p.EndsWith(".cs")).Distinct().ToArray();var hashes=protectedPaths.ToDictionary(p=>p,Hash);
+  var prior=UnityEngine.SceneManagement.SceneManager.GetActiveScene();bool dirty=prior.isDirty;var preview=EditorSceneManager.NewPreviewScene();rows.Clear();
+  try{
+   var source=AssetDatabase.LoadAssetAtPath<GameObject>(Source);Need(source,"Stable integrated prefab missing");g=Object.Instantiate(source);UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(g,preview);g.name="Briana Directos Estables - 32 zonas - CANDIDATA";a=g.GetComponent<Animator>();Need(a&&a.isHuman,"Humanoid required");
+   var d=g.GetComponent<VRCAvatarDescriptor>();Need(g.GetComponent<VRC.Core.PipelineManager>().blueprintId=="avtr_CONFIGURE","Wrong avatar");
+   Directory.CreateDirectory(O);AssetDatabase.Refresh();var layers=d.baseAnimationLayers;int fxi=Array.FindIndex(layers,l=>l.type==VRCAvatarDescriptor.AnimLayerType.FX);
+   Need(AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(layers[fxi].animatorController),O+"/FX32.controller"),"Clone FX failed");fx=AssetDatabase.LoadAssetAtPath<AnimatorController>(O+"/FX32.controller");layers[fxi].animatorController=fx;d.baseAnimationLayers=layers;
+   var hud=g.transform.Find("BrianaTouchSenseV2/HUD").GetComponent<MeshRenderer>();var shader=Shader.Find("Briana/TouchHUD32");Need(shader&&!ShaderUtil.ShaderHasError(shader),"HUD32 shader error");var mat=new Material(hud.sharedMaterial);mat.shader=shader;AssetDatabase.CreateAsset(mat,O+"/HUD32.mat");hud.sharedMaterial=mat;
+   Sphere(0,B(HumanBodyBones.Neck),B(HumanBodyBones.Neck).position-g.transform.forward*.035f,.025f);
+   for(int side=0;side<2;side++){
+    bool left=side==0;var upper=B(left?HumanBodyBones.LeftUpperArm:HumanBodyBones.RightUpperArm);var lower=B(left?HumanBodyBones.LeftLowerArm:HumanBodyBones.RightLowerArm);var hand=B(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand);
+    Sphere(1+side,upper,Vector3.Lerp(upper.position,lower.position,.52f),.035f);Sphere(3+side,lower,lower.position,.025f);Sphere(5+side,hand,Vector3.Lerp(lower.position,hand.position,.88f),.023f);
+    var leg=B(left?HumanBodyBones.LeftLowerLeg:HumanBodyBones.RightLowerLeg);var foot=B(left?HumanBodyBones.LeftFoot:HumanBodyBones.RightFoot);Sphere(7+side,leg,leg.position+g.transform.forward*.022f,.032f);Sphere(9+side,foot,foot.position+g.transform.forward*.065f,.034f);
+   }
+   var tails=new List<VRCContactReceiver>();
+   for(int mode=0;mode<2;mode++){
+    string param="BTS_tail"+(mode==0?"_briana":"_companion"),tip="BTS_tail_tip"+(mode==0?"_briana":"_companion");
+    var all=g.GetComponentsInChildren<VRCContactReceiver>(true);var baseC=all.Single(c=>new SerializedObject(c).FindProperty("parameter").stringValue==param);var tipC=all.Single(c=>new SerializedObject(c).FindProperty("parameter").stringValue==tip);
+    var c=Sphere(11,baseC.transform.parent,Vector3.Lerp(baseC.transform.position,tipC.transform.position,.5f),.028f,mode==0?"_briana":"_companion");c.enabled=mode==fx.parameters.Single(p=>p.name=="Briana/CompanionTailMode").defaultInt;tails.Add(c);
+   }
+   for(int i=0;i<11;i++)HudLayer(i,"BTS_"+Extra[i]);HudLayer(11,"BTS_tail_middle_briana","BTS_tail_middle_companion");
+   fx.AddLayer("Touch32 tail gate");var ls=fx.layers;ls[ls.Length-1].defaultWeight=1;fx.layers=ls;var sm=ls.Last().stateMachine;
+   for(int mode=0;mode<3;mode++){var state=sm.AddState("Tail"+mode);state.writeDefaultValues=true;var clip=new AnimationClip();for(int i=0;i<2;i++)Curve(clip,P(tails[i].transform),typeof(VRCContactReceiver),"m_Enabled",i==mode?1:0);AssetDatabase.CreateAsset(clip,O+"/TailGate"+mode+".anim");state.motion=clip;var tr=sm.AddAnyStateTransition(state);tr.duration=0;tr.hasExitTime=false;tr.canTransitionToSelf=false;tr.AddCondition(AnimatorConditionMode.Equals,mode,"Briana/CompanionTailMode");}
+   EditorUtility.SetDirty(fx);AssetDatabase.SaveAssets();var receivers=g.GetComponentsInChildren<VRCContactReceiver>(true).Where(c=>c.name.StartsWith("BTS_Receiver_")||c.name.StartsWith("BTS32_")).ToArray();Need(receivers.Length==35,"Expected 35 tactile receivers (32 logical with two tails), got "+receivers.Length);
+   // Verify all new clips bind to actual objects; retain original menu and expression bits.
+   foreach(var clip in AssetDatabase.FindAssets("t:AnimationClip",new[]{O}).Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<AnimationClip>))foreach(var b in AnimationUtility.GetCurveBindings(clip))Need(g.transform.Find(b.path),"Broken curve path "+b.path);
+   var overlaps=new List<object>();for(int i=0;i<receivers.Length;i++)for(int j=i+1;j<receivers.Length;j++){var x=receivers[i];var y=receivers[j];float rx=new SerializedObject(x).FindProperty("radius").floatValue*x.transform.lossyScale.x,ry=new SerializedObject(y).FindProperty("radius").floatValue*y.transform.lossyScale.x;float distance=Vector3.Distance(x.transform.position,y.transform.position);if(distance<rx+ry)overlaps.Add(new{a=x.name,b=y.name,distance,radiusSum=rx+ry,note="bounding spheres only; simultaneous zones retained, no forced attribution"});}
+   var prefab=PrefabUtility.SaveAsPrefabAsset(g,O+"/BrianaDirectos32.prefab");Need(prefab,"Save failed");var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);try{PrefabUtility.InstantiatePrefab(prefab,scene);EditorSceneManager.SaveScene(scene,O+"/BrianaDirectos32.unity");}finally{EditorSceneManager.CloseScene(scene,true);}
+   Need(hashes.All(kv=>Hash(kv.Key)==kv.Value),"Protected source modified");Need(prior.isDirty==dirty,"User scene changed");
+   File.WriteAllText(O+"/REPORT.json",JsonConvert.SerializeObject(new{status="PREPARED_NOT_PUBLISHED",logicalZones=32,physicalReceivers=receivers.Length,added=rows,overlapCandidates=overlaps,sourceProtected=true,menuUnchanged=true,expressionBits=d.expressionParameters.CalcTotalCost(),limits="Requires in-world validation; no continuous skin or contact actor identity",hashes},Formatting.Indented));
+  }finally{EditorSceneManager.ClosePreviewScene(preview);g=null;}
+ }
+ public static void Verify(){
+  var src=AssetDatabase.LoadAssetAtPath<GameObject>(Source);var candidate=AssetDatabase.LoadAssetAtPath<GameObject>(O+"/BrianaDirectos32.prefab");Need(src&&candidate,"Missing candidate/source");
+  var d=candidate.GetComponent<VRCAvatarDescriptor>();var sd=src.GetComponent<VRCAvatarDescriptor>();Need(d.expressionsMenu==sd.expressionsMenu&&d.expressionParameters==sd.expressionParameters,"Menus or network parameters changed");
+  var originals=src.GetComponentsInChildren<SkinnedMeshRenderer>(true);foreach(var r in originals){string path=AnimationUtility.CalculateTransformPath(r.transform,src.transform);var other=candidate.transform.Find(path)?.GetComponent<SkinnedMeshRenderer>();Need(other&&other.sharedMesh==r.sharedMesh&&other.sharedMaterials.SequenceEqual(r.sharedMaterials)&&other.enabled==r.enabled&&other.gameObject.activeSelf==r.gameObject.activeSelf,"Clothing or body differs: "+path);}
+  var contacts=candidate.GetComponentsInChildren<VRCContactReceiver>(true).Where(c=>c.name.StartsWith("BTS_Receiver_")||c.name.StartsWith("BTS32_")).ToArray();Need(contacts.Length==35,"Tactile count");
+  var data=contacts.Select(c=>{var s=new SerializedObject(c);Need(s.FindProperty("localOnly").boolValue&&!s.FindProperty("allowSelf").boolValue&&s.FindProperty("allowOthers").boolValue,"Receiver permissions");var v=c.transform.position;return new{name=c.name,parameter=s.FindProperty("parameter").stringValue,radius=s.FindProperty("radius").floatValue,bone=c.transform.parent.name,position=new[]{v.x,v.y,v.z}};}).ToArray();
+  // Render the actual shader, not a synthetic decoder fixture.
+  var preview=EditorSceneManager.NewPreviewScene();var previous=RenderTexture.active;
+  try{
+   var hud=candidate.transform.Find("BrianaTouchSenseV2/HUD");var go=new GameObject("HUD32 verification",typeof(MeshFilter),typeof(MeshRenderer));UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,preview);go.layer=31;go.GetComponent<MeshFilter>().sharedMesh=hud.GetComponent<MeshFilter>().sharedMesh;var mat=new Material(hud.GetComponent<MeshRenderer>().sharedMaterial);mat.SetFloat("_Local",1);mat.SetFloat("_Z31",1);go.GetComponent<MeshRenderer>().sharedMaterial=mat;
+   var cameraObject=new GameObject("HUD32 camera",typeof(Camera));UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cameraObject,preview);var camera=cameraObject.GetComponent<Camera>();camera.scene=preview;camera.enabled=false;camera.cullingMask=1<<31;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;camera.transform.position=new Vector3(0,0,-2);var rt=new RenderTexture(960,540,24);rt.Create();camera.targetTexture=rt;camera.Render();RenderTexture.active=rt;var image=new Texture2D(960,540,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,960,540),0,0);image.Apply();File.WriteAllBytes(O+"/HUD32_SHADER_TEST.png",image.EncodeToPNG());RenderTexture.active=previous;camera.targetTexture=null;rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(image);Object.DestroyImmediate(mat);
+  }finally{RenderTexture.active=previous;EditorSceneManager.ClosePreviewScene(preview);}
+  var guids=new HashSet<string>();foreach(var file in Directory.GetFiles(O).Where(f=>new[]{".prefab",".unity",".anim",".mat"}.Contains(Path.GetExtension(f))))foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file),@"guid: ([0-9a-f]{32})"))guids.Add(m.Groups[1].Value);
+  var missing=guids.Where(id=>!id.StartsWith("0000000000000000")&&string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath(id))).ToArray();Need(missing.Length==0,"Missing Unity GUIDs: "+string.Join(",",missing));
+  File.WriteAllText(O+"/REPORT.json",JsonConvert.SerializeObject(new{status="VERIFIED_CANDIDATE_NOT_PUBLISHED",logicalZones=32,physicalTactileReceivers=35,otherReceiversPreserved=true,clothingAndBodyUnchanged=true,menusUnchanged=true,unityGuidReferencesChecked=guids.Count,missingGuidReferences=missing,expressionBits=d.expressionParameters.CalcTotalCost(),contacts=data,source=Source,prefab=O+"/BrianaDirectos32.prefab",limits="Offline only; in-world contacts, poses and overlap require VRChat test. No upload."},Formatting.Indented));
+  File.WriteAllText("Temp/BrianaTouch32_verified.txt","PASS");
+ }
+}

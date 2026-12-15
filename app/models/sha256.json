@@ -1,0 +1,5 @@
+{
+  "mixformer_v2.onnx": "9863932c9d18e6c75adcbec1871d293440bd350bc08f76707ca8088312e2175c",
+  "vittrack.onnx": "2990f0b7cd44d92afa48cd97db6de7be113fc1d9594fddb74e2725c10478e91d",
+  "yolox.onnx": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
+}

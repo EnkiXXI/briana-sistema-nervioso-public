@@ -1,0 +1,42 @@
+Shader "Briana/PoseProbe26704" {
+ Properties { _Local("Local",Float)=0 }
+ SubShader { Tags {"Queue"="Overlay+103" "RenderType"="Opaque" "DisableBatching"="True"} Pass {
+ Cull Off ZTest Always ZWrite Off
+ CGPROGRAM
+ #pragma target 4.0
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+ float _Local,_VRChatCameraMode,_VRChatMirrorMode;
+ struct v2f {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;nointerpolation uint3 data:TEXCOORD1;};
+ v2f vert(appdata_base v) {
+  v2f o;float2 s=float2(.55+.44*v.texcoord.x,.925+.065*v.texcoord.y);
+  o.pos=float4(s.x*2-1,(1-s.y*2)*_ProjectionParams.x,.5,1);o.uv=v.texcoord.xy;
+  float cy=_WorldSpaceCameraPos.y,ry=unity_ObjectToWorld._m13;
+  float sc=length(float3(unity_ObjectToWorld._m01,unity_ObjectToWorld._m11,unity_ObjectToWorld._m21));
+  float pitch=asin(clamp(unity_CameraToWorld._m12,-1,1))*57.295779513;
+  bool valid=isfinite(cy)&&isfinite(ry)&&isfinite(sc)&&abs(cy-unity_CameraToWorld._m13)<=.05;
+  valid=valid && cy>=-83886.08 && cy<=83886.07 && ry>=-83886.08 && ry<=83886.07 && sc>=.03125 && sc<15.96875;
+  uint qc=(uint)clamp(floor(cy*100+.5)+8388608,0,16777215);
+  uint qr=(uint)clamp(floor(ry*100+.5)+8388608,0,16777215);
+  uint b[12];b[0]=valid?17:16;b[1]=qc&255;b[2]=(qc>>8)&255;b[3]=(qc>>16)&255;
+  b[4]=qr&255;b[5]=(qr>>8)&255;b[6]=(qr>>16)&255;
+  b[7]=(uint)floor((pitch+90)*255/180+.5);b[8]=(uint)clamp(floor(sc*16+.5),0,255);
+  b[9]=(uint)fmod(floor(_Time.y*10),256);b[10]=167;
+  uint crc=0;[unroll]for(int i=0;i<11;i++){crc^=b[i];[unroll]for(int j=0;j<8;j++)crc=((crc<<1)^((crc&128)?7:0))&255;}b[11]=crc;
+  o.data=uint3(b[0]|(b[1]<<8)|(b[2]<<16)|(b[3]<<24),b[4]|(b[5]<<8)|(b[6]<<16)|(b[7]<<24),b[8]|(b[9]<<8)|(b[10]<<16)|(b[11]<<24));return o;
+ }
+ fixed4 frag(v2f i):SV_Target {
+  clip(_Local-.5);if(_VRChatCameraMode>0||_VRChatMirrorMode>0)discard;
+  int c=min(47,(int)(i.uv.x*48)),r=min(4,(int)(i.uv.y*5));uint bit;
+  if(r==0){
+   if(c==0||c==7)return fixed4(0,1,1,1);if(c==1||c==6)return fixed4(1,1,0,1);
+   if(c==2)return fixed4(1,0,1,1);if(c==3)return fixed4(0,1,0,1);
+   if(c==4)return fixed4(0,0,1,1);if(c==5)return fixed4(1,0,0,1);
+   int k=c-8;bit=k<32?(0x67D18E23u>>k)&1u:(0x5Au>>(k-32))&1u;
+  }else{int k=(r>=3?48:0)+c;uint word=k<32?i.data.x:(k<64?i.data.y:i.data.z);bit=(word>>(k%32))&1u;if(r==2||r==4)bit=1u-bit;}
+  return fixed4(bit,bit,bit,1);
+ }
+ ENDCG
+ } }
+}

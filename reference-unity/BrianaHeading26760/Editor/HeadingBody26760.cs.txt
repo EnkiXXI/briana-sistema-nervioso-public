@@ -1,0 +1,42 @@
+using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Reflection;using UnityEngine;using UnityEditor;using UnityEditor.SceneManagement;using VRC.Core;using VRC.SDK3.Avatars.Components;using Newtonsoft.Json;using Object=UnityEngine.Object;
+public static class HeadingBody26760 {
+ const string W="Temp/SNA",F="Assets/BrianaHeading26760",Src="Assets/BrianaSpatialEnvelope26760/BrianaSpatialEnvelope.prefab",Dst=F+"/BrianaHeading.prefab",ID="avtr_CONFIGURE",HP="BRI_HandHold/HUD";
+ static readonly BindingFlags Flags=BindingFlags.Static|BindingFlags.NonPublic;
+ static void Need(bool ok,string m){if(!ok)throw new Exception(m);}
+ static void Save(string n,object v)=>File.WriteAllText(W+"/"+n+".json",JsonConvert.SerializeObject(v,Formatting.Indented));
+ static string Hash(string p)=>BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p))).Replace("-","").ToLowerInvariant();
+ static void Pin(){Need(Application.dataPath.Replace("\\","/")=="PROJECT_ROOT/Assets","Wrong project");Need(EditorUserBuildSettings.activeBuildTarget==BuildTarget.StandaloneWindows64,"PC only");}
+ static void Create(){
+  Pin();Need(!File.Exists(Dst),"Candidate exists; no overwrite");
+  var sh=AssetDatabase.LoadAssetAtPath<Shader>(F+"/GripPoseHeading.shader");Need(sh&&!ShaderUtil.ShaderHasError(sh),"Shader error");
+  var hashes=AssetDatabase.GetDependencies(Src,true).Where(p=>p.StartsWith("Assets/")).SelectMany(p=>new[]{p,p+".meta"}).Where(File.Exists).Distinct().ToDictionary(p=>p,Hash);Save("source_hashes",hashes);
+  var g=PrefabUtility.LoadPrefabContents(Src);try{var r=g.transform.Find(HP).GetComponent<MeshRenderer>();Need(r&&r.sharedMaterials.Length==1,"Grip HUD missing");
+   var m=new Material(r.sharedMaterial);m.shader=sh;m.SetFloat("_Grid",1);AssetDatabase.CreateAsset(m,F+"/GripPoseHeading.mat");r.sharedMaterial=m;PrefabUtility.SaveAsPrefabAsset(g,Dst);
+  }finally{PrefabUtility.UnloadPrefabContents(g);}AssetDatabase.SaveAssets();Verify();
+ }
+ static void Verify(){
+  Pin();var a=AssetDatabase.LoadAssetAtPath<GameObject>(Src);var b=AssetDatabase.LoadAssetAtPath<GameObject>(Dst);Need(a&&b,"Missing prefab");
+  Need(a.GetComponentsInChildren<Transform>(true).Length==b.GetComponentsInChildren<Transform>(true).Length,"Hierarchy changed");
+  var canon=typeof(HUDCompact26608).GetMethod("Canon",Flags);Need(canon!=null,"Canonical verifier missing");int n=0,slots=0;
+  foreach(var c in a.GetComponentsInChildren<Component>(true)){Need(c,"Missing source component");var path=AnimationUtility.CalculateTransformPath(c.transform,a.transform);var t=path==""?b.transform:b.transform.Find(path);Need(t&&t.gameObject.activeSelf==c.gameObject.activeSelf&&t.gameObject.layer==c.gameObject.layer,"Object changed "+path);var arr=t.GetComponents(c.GetType());var ix=Array.IndexOf(c.GetComponents(c.GetType()),c);Need(arr.Length>ix,"Component missing");bool hud=c is MeshRenderer&&path==HP;Need((string)canon.Invoke(null,new object[]{c,a,hud})==(string)canon.Invoke(null,new object[]{arr[ix],b,hud}),"Component changed "+path+" "+c.GetType().Name);n++;if(hud)slots++;}
+  Need(slots==1,"One material slot expected");foreach(var kv in JsonConvert.DeserializeObject<Dictionary<string,string>>(File.ReadAllText(W+"/source_hashes.json")))Need(File.Exists(kv.Key)&&Hash(kv.Key)==kv.Value,"Source dependency changed "+kv.Key);
+  Need(b.GetComponent<PipelineManager>().blueprintId==ID,"Wrong avatar");var mat=b.transform.Find(HP).GetComponent<MeshRenderer>().sharedMaterial;Need(mat.shader.name=="Briana/GripPoseHeading26760"&&mat.GetFloat("_Grid")==1,"Wrong heading material");
+  Save("verified",new{success=true,components=n,changedMaterialSlots=slots,rays=b.GetComponentsInChildren<VRCRaycast>(true).Length,bits=b.GetComponent<VRCAvatarDescriptor>().expressionParameters.CalcTotalCost(),questChanged=false,publication=false});
+ }
+ public static async void CreateAndBuild(){try{
+  Create();API.SetOnlineMode(true);if(!ConfigManager.RemoteConfig.IsInitialized())ConfigManager.RemoteConfig.Init();for(int i=0;i<120&&!ConfigManager.RemoteConfig.IsInitialized();i++)await System.Threading.Tasks.Task.Delay(500);Need(ConfigManager.RemoteConfig.IsInitialized(),"SDK remote config unavailable");
+  await (System.Threading.Tasks.Task)typeof(PoseAvatar26704).GetMethod("Auth",Flags).Invoke(null,null);Need(APIUser.IsLoggedIn,"SDK session unavailable");
+  var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);var g=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Dst));Need(EditorSceneManager.SaveScene(scene,F+"/Test.unity"),"Scene save failed");
+  var builder=await (System.Threading.Tasks.Task<VRC.SDK3A.Editor.IVRCSdkAvatarBuilderApi>)typeof(PoseAvatar26704).GetMethod("Builder",Flags).Invoke(null,new object[]{g});
+  SessionState.SetBool("Heading26760Build",true);await builder.BuildAndTest(g);SessionState.SetBool("Heading26760Build",false);Save("local_built",new{success=true,utc=DateTime.UtcNow,publication=false});EditorApplication.Exit(0);
+ }catch(Exception e){SessionState.SetBool("Heading26760Build",false);Save("error",new{error=e.ToString()});Debug.LogException(e);EditorApplication.Exit(1);}}
+ public class Audit:VRC.SDKBase.Editor.BuildPipeline.IVRCSDKPreprocessAvatarCallback{
+  public int callbackOrder=>int.MaxValue;
+  public bool OnPreprocessAvatar(GameObject g){if(!SessionState.GetBool("Heading26760Build",false))return true;
+   var d=g.GetComponent<VRCAvatarDescriptor>();var rays=g.GetComponentsInChildren<VRCRaycast>(true);var spatial=rays.Where(r=>r.Parameter!=null&&r.Parameter.Contains("SNA_Space_")).ToArray();var packets=d.expressionParameters.parameters.Where(p=>p.name.Contains("SNA_Space_")&&p.name.EndsWith("_Packet")).ToArray();
+   var hud=g.GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name=="Briana/GripPoseHeading26760")).ToArray();bool rootOrigin=hud.All(r=>{var rel=g.transform.worldToLocalMatrix*r.localToWorldMatrix;return rel.MultiplyPoint3x4(Vector3.zero).sqrMagnitude<.00000001f&&(rel.MultiplyVector(Vector3.forward)-Vector3.forward).sqrMagnitude<.00000001f&&(rel.MultiplyVector(Vector3.up)-Vector3.up).sqrMagnitude<.00000001f;});
+   bool morph=d.VisemeBlendShapes.All(n=>d.VisemeSkinnedMesh.sharedMesh.GetBlendShapeIndex(n)>=0);bool ok=hud.Length==1&&rootOrigin&&morph&&rays.Length==14&&spatial.Length==7&&packets.Length==7&&packets.All(p=>!p.networkSynced)&&d.expressionParameters.CalcTotalCost()==256;
+   Save("processed_audit",new{success=ok,hud=hud.Length,rootOrigin,morph,rays=rays.Length,spatial=spatial.Length,packets=packets.Length,bits=d.expressionParameters.CalcTotalCost()});Need(ok,"Processed heading body contract failed");return true;
+  }
+ }
+}
