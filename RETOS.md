@@ -11,13 +11,16 @@ Usa Windows y Python 3.11 de 64 bits. Ejecuta el bloque de instalación de [PRUE
 .\.venv\Scripts\python.exe -B flight_replay.py --goal 4
 ```
 
-El primer programa fabrica tres situaciones en memoria. El segundo lee una trayectoria sintética y cuenta sugerencias de corrección. Ninguno inicia VRChat, maneja dispositivos ni requiere un servicio de IA.
+El primer programa fabrica seis situaciones en memoria. El segundo lee una trayectoria sintética y cuenta sugerencias de corrección. Ninguno inicia VRChat, maneja dispositivos ni requiere un servicio de IA.
 
 | Situación | Qué debes ver | Qué significa |
 |---|---|---|
 | Objeto | `GrabRight`, `held`, `expired: null` | Tres lecturas coherentes permiten proponer el agarre. Con datos caducados se abstiene. |
 | Kart | Posición alrededor de (79, 161). El acelerador pasa de 0,99 a 0 | Al borrar la referencia deja de acelerar. El kart todavía puede tener inercia. |
 | Cabina | Subida de 12 m y `unseated: stop` | La referencia de altura vuelve a su punto de partida. Perder el asiento cancela el ensayo. |
+| Piscina | `approach`, `swim`, `exit`, `deck` | La salida exige altura y contacto con el suelo. |
+| Dron | Giro de 7°, inclinación de 13° y cambio vertical cero | Cruzar el norte conserva el sentido del giro. |
+| Subaru | `s` en el primer elemento de la lista | El JZA70 pide frenar en la aproximación de ejemplo. |
 
 El valor de 12 m de este ejemplo es sintético. Las pruebas reales se describen abajo. Las ventanas, registros, modelos, cuentas y secuencias de video de Enki y Briana permanecen privados.
 

@@ -1,5 +1,5 @@
 param(
- [ValidateSet('Estado','Vista','Audio','Llamada','InspeccionarAudio','Explorar','Observar','Mirar','Seguir','Codex','Pausa','Rearmar','Tests','Ven','Mirada','Acompanar','Espalda','SimularEspalda','Referencia','Perfil','Mision','Vuelo')]
+ [ValidateSet('Guia','Estado','Vista','Audio','Llamada','InspeccionarAudio','Explorar','Observar','Mirar','Seguir','Codex','Pausa','Rearmar','Tests','Ven','Mirada','Acompanar','Espalda','SimularEspalda','Referencia','Perfil','Mision','Vuelo')]
  [string]$Modo='Estado',
  [ValidateRange(1,600)][int]$Segundos=30,
  [ValidateRange(0,12)][int]$Pasos=0,
@@ -12,6 +12,7 @@ param(
  [switch]$Autonomia,
  [ValidateSet('auto','local','codex')][string]$Perfil='auto',
  [ValidateSet('observe','explore','excursion','look','follow')][string]$Objetivo='observe',
+ [string]$Actividad,
  [switch]$HastaColgar
 )
 $ErrorActionPreference='Stop'
@@ -44,6 +45,10 @@ if ($Modo -in ('Audio','Llamada','InspeccionarAudio','Tests')) {
 Push-Location -LiteralPath $PSScriptRoot
 try {
     switch ($Modo) {
+        Guia {
+            if ($Actividad) { & $python -B continuidad.py $Actividad }
+            else { & $python -B continuidad.py }
+        }
         Perfil { & $python -B reflex.py --profile $Perfil.ToLowerInvariant() }
         Vuelo {
             $duration=6
@@ -83,7 +88,7 @@ try {
         Observar { & $python -B accompany.py observe --seconds $Segundos }
         Mirar { & $python -B accompany.py look --seconds $Segundos --arm }
         Seguir { & $python -B accompany.py follow --seconds $Segundos --arm }
-        Tests { & $python -B -m unittest test_sense test_navigation test_trials test_roam test_autonomy test_wings test_sky test_kart test_hand_prompts test_flight_replay }
+        Tests { & $python -B -m unittest test_sense test_navigation test_trials test_roam test_autonomy test_wings test_sky test_kart test_hand_prompts test_flight_replay test_happo_drive test_continuidad }
         Codex {
             $script=(Join-Path $PSScriptRoot 'cabina.py').Replace('\','/')
             $extra=@()

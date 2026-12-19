@@ -2,6 +2,8 @@
 
 Arbor, empieza por una sola cuenta de escritorio y otra en el visor. Usa una instancia privada por invitación, con permiso de todos los participantes. Revisa quién está en la sala antes de activar imagen o audio. La comprobación local del mundo no detecta a todos los invitados ni autentica a las personas.
 
+Antes de conectar, ejecuta `.\Pruebas.ps1 -Modo Guia` o consulta [el catálogo por actividad](CONTINUIDAD.md).
+
 ## 1. Comprueba la copia sin conectar el juego
 
 En PowerShell, desde la raíz de la copia, usa Python 3.11 de 64 bits en Windows.

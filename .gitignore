@@ -29,6 +29,7 @@ runtime/
 *.pem
 *.toml
 *.local.*
+*_local.py
 *.npz
 *.npy
 .ruff_cache/
@@ -38,4 +39,3 @@ profiles/
 Library/
 Temp/
 UserSettings/
-

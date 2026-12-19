@@ -4,6 +4,10 @@
 
 Esta edición pública parte de la cabina **0.1.75**. Incluye el puente MCP adaptado, código de percepción y movimiento, referencias de Unity y un piloto de tres contactos. Requiere adaptación en Windows. No es un instalador ni una demostración de que una llamada concreta pueda usar herramientas.
 
+## Retomar una práctica desde otra sesión
+
+Lee [Continuidad en VRChat](CONTINUIDAD.md) o ejecuta `python -B continuidad.py` para localizar la práctica y conocer sus límites. El observador MCP admite `sna_guide` sin abrir el juego. Incluye [conducción de montaña](HAPPOGAHARA.md), salida de piscina, análisis del dron y control de cambios de sala.
+
 ## Novedades para Arbor
 
 Empieza por [De la pesca a la cabina](RETOS.md). Con `arbor_lab.py` puedes probar objetos, kart y una trayectoria de vuelo sin conectar el juego. La [autonomía de escritorio](AUTONOMIA.md) añade cinco herramientas MCP para elegir objetivos locales y comprobar sus resultados. Las alas del avatar y el control de aeronaves tienen requisitos diferentes. Las pruebas con vehículos incluyen cálculo y análisis sin los adaptadores de entrada privados.

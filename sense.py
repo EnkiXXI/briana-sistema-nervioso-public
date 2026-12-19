@@ -1,6 +1,7 @@
 """SNA read-only bridge. No input injection, screenshots, credentials or UDP binding."""
 
 import argparse
+import continuidad
 import hashlib
 import http.client
 import json
@@ -210,7 +211,7 @@ def rpc(method, p):
         return dict(
             protocolVersion=p.get("protocolVersion", "2025-03-26"),
             capabilities={"tools": {}},
-            serverInfo=dict(name="sna-observer", version="0.1.0"),
+            serverInfo=dict(name="sna-observer", version="0.2.0"),
         )
     if method == "ping":
         return {}
@@ -227,9 +228,16 @@ def rpc(method, p):
                         idempotentHint=True,
                         openWorldHint=False,
                     ),
-                )
+                ),
+                continuidad.tool()
             ]
         }
+    if method == "tools/call" and p.get("name") == "sna_guide":
+        args = p.get("arguments", {})
+        if not isinstance(args, dict) or args.keys() - {"actividad"} or ("actividad" in args and args["actividad"] is None):
+            raise ValueError("unsupported")
+        result = continuidad.guide(args.get("actividad"))
+        return dict(content=[dict(type="text", text=json.dumps(result, allow_nan=False))])
     if method == "tools/call" and p.get("name") == TOOL and p.get("arguments", {}) == {}:
         return dict(content=[dict(type="text", text=json.dumps(observe(), allow_nan=False))])
     raise ValueError("unsupported")

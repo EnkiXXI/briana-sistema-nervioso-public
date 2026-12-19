@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happogahara · Cuaderno de conducción</title>
+<style>
+body{background:#0e1018;color:#eeeef9;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:4vw}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(24px,5vw,42px);letter-spacing:-.04em;margin:0}
+small,p{color:#a8b0c9}strong{color:#82efdb}
+select{background:#222738;color:#fff;padding:.7em;border:1px solid #454966;border-radius:8px}
+canvas{width:100%;background:#181c2b;border-radius:14px;margin:1em 0}
+input{width:100%;accent-color:#81f0dc}
+section{display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px}
+b{display:block;font-size:23px}
+hr{border:0;border-top:1px solid #373c51;margin:20px 0}
+</style>
+<small>BRIANA &nbsp; / &nbsp; JZA70 &nbsp; / &nbsp; VRCHAT</small>
+<header><h1>Happogahara</h1><select id="runs" aria-label="Tramo"></select></header>
+<p>Desliza el cursor para recorrer las lecturas. La línea violeta estima el trayecto y el punto verde indica la muestra elegida.</p>
+<canvas width="1200" height="510" id="map"></canvas>
+<section id="stats"></section>
+<input type="range" id="slider" aria-label="Tiempo de ensayo" min="0" value="0">
+<p id="progress"></p>
+<hr><strong>Rayos del avatar · metros</strong>
+<section id="rays"></section>
+<p>Un guion indica que falta una lectura válida. El trazado parte de un origen local y acumula errores de rumbo y velocidad. Omite intervalos sin datos. No acredita una vuelta ni la ausencia de choques.</p>
+<script>
+const all=/*RUNS*/[], $=id=>document.getElementById(id);
+const runs=$('runs'), slider=$('slider'), ctx=$('map').getContext('2d');
+all.forEach((s,i)=>runs.add(new Option('Tramo '+(i+1)+' · '+s.at(-1)[2].toFixed(1)+' s',i)));
+function metrics(id,labels,values){
+ const node=$(id);node.replaceChildren();
+ labels.forEach((label,j)=>{let item=document.createElement('small'),value=document.createElement('b');
+ item.textContent=label;value.textContent=values[j]??'—';item.append(value);node.append(item)});
+}
+function draw(){
+ const s=all[+runs.value], r=s[+slider.value],xs=s.map(p=>p[0]),ys=s.map(p=>p[1]);
+ const left=Math.min(...xs),top=Math.min(...ys),w=Math.max(...xs)-left,h=Math.max(...ys)-top;
+ const scale=Math.min(1100/Math.max(w,1),420/Math.max(h,1));
+ const xy=p=>[600+(p[0]-left-w/2)*scale,255+(p[1]-top-h/2)*scale];
+ ctx.clearRect(0,0,1200,510);ctx.strokeStyle='#262c41';ctx.lineWidth=1;
+ for(let x=0;x<1200;x+=60)for(let y=0;y<510;y+=60)ctx.strokeRect(x,y,60,60);
+ ctx.beginPath();s.forEach(p=>ctx.lineTo(...xy(p)));ctx.strokeStyle='#b4a0ff';ctx.lineWidth=6;ctx.stroke();
+ ctx.beginPath();ctx.arc(...xy(r),12,0,2*Math.PI);ctx.fillStyle='#82efdb';ctx.fill();
+ const k=r[5];
+ metrics('stats',['Segundos','km/h','Altura · m','Dirección','Pedal'],[r[2].toFixed(1),r[3],r[4],k.includes('a')?'Izquierda':k.includes('d')?'Derecha':'Libre',k.includes('w')?'Acelerar':k.includes('s')?'Frenar':'Libre']);
+ metrics('rays',['Izquierda','Frente','Derecha','Frente bajo','Suelo','Suelo delante','Techo'],r.slice(6,13));
+ const why={lost:'Calzada o tablero sin lectura fiable',late:'Rumbo desactualizado',support:'Apoyo fuera del perfil',pose:'Cambio brusco de orientación',stuck:'Sin avance','off route':'Rumbo fuera de ruta','return bridge':'Puente de regreso'};
+ const bridge=r[14]==='outbound'?' · Puente cruzado de ida':r[14]==='return'?' · Puente cruzado de regreso':'';
+ $('progress').textContent='Distancia estimada '+r[13]+' m de '+s.at(-1)[13]+' m'+bridge+(why[r[15]]?' · '+why[r[15]]:'');
+}
+runs.onchange=()=>{slider.max=all[+runs.value].length-1;slider.value=0;draw()};
+slider.oninput=draw;
+if(all.length){runs.selectedIndex=all.reduce((best,s,i)=>s.length>all[best].length?i:best,0);runs.onchange()}
+</script></html>

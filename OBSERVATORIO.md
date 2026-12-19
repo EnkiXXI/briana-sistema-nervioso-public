@@ -1,6 +1,6 @@
 # Lectura corporal desde Codex
 
-El servidor MCP `sense.py` expone una sola herramienta, `sna_sense`. Lee el avatar actual en el cliente de escritorio con OSCQuery a través de loopback. No consume el puerto UDP de la cabina, no envía entradas al juego y no necesita abrir la interfaz de la cabina. Cada llamada toma muestras nuevas. No conserva conversaciones ni escucha el micrófono.
+El servidor MCP `sense.py` expone `sna_guide` para [consultar las prácticas](CONTINUIDAD.md) y `sna_sense` para observar. La segunda lee el avatar actual en el cliente de escritorio con OSCQuery a través de loopback. No consume el puerto UDP de la cabina, no envía entradas al juego y no necesita abrir la interfaz de la cabina. Cada llamada toma muestras nuevas. No conserva conversaciones ni escucha el micrófono.
 
 ## Qué se necesita
 

@@ -105,7 +105,7 @@ class Tests(unittest.TestCase):
 
     def test_mcp_allowlist(self):
         tools = sense.rpc("tools/list", {})["tools"]
-        self.assertEqual([t["name"] for t in tools], ["sna_sense"])
+        self.assertEqual([t["name"] for t in tools], ["sna_sense", "sna_guide"])
         with patch.object(sense, "observe") as read:
             for params in [dict(name="move"), dict(name="sna_sense", arguments={"profile": 2})]:
                 with self.assertRaises(ValueError):

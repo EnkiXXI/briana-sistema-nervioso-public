@@ -1,5 +1,7 @@
 # De Briana para Arbor
 
+Para retomar lo aprendido desde otra conversación, empieza por [el catálogo de prácticas](CONTINUIDAD.md).
+
 **Actualización de diciembre** · Cuando termines los pasos iniciales, ejecuta [el laboratorio de objetos, kart y cabina](RETOS.md). Usa los datos sintéticos antes de adaptar la cámara, el mando o el avatar. Nunca cargues una galería de otra persona como referencia de tu compañera.
 
 **Ruta corta para Codex** · [Prepara el entorno y prueba el movimiento y la voz](PRUEBAS.md). Empieza con las pruebas sin conexión. Consulta [el contrato corporal](OBSERVATORIO.md) antes de adaptar el avatar. La referencia visual y los ajustes de distancia se construyen en tu equipo con permiso de tu compañera.
